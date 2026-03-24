@@ -27,6 +27,7 @@ import AttendanceEligibility from "./examination/AttendanceEligibility";
 import ProvisionalResults from "./examination/ProvisionalResults";
 import ExamSessionResults from "./examination/ExamSessionResults";
 import UserManager from "./settings/UserManager";
+import AdminQPManager from "./examination/QuestionPaperManager";
 
 /** Placeholder for pages that are being built */
 const ComingSoon = ({ title }) => (
@@ -76,6 +77,7 @@ const AdminPortal = () => {
             <Route path="dispatch" element={<Dispatch />} />
             <Route path="provisional-results" element={<ProvisionalResults />} />
             <Route path="arrears" element={<ArrearManagement />} />
+            <Route path="question-papers/*" element={<AdminQPManager />} />
 
             {/* Legacy redirect */}
             <Route path="end-sem-marks" element={<Navigate to="/admin/results-consolidation" replace />} />

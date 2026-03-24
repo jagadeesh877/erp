@@ -7929,3 +7929,121 @@ TypeError: Cannot read properties of undefined (reading 'map')
 [2026-03-24T10:58:33.216Z] [INFO] Faculty Login: STFMECH1 (Roles: FACULTY, HOD)
 [2026-03-24T10:59:07.523Z] [INFO] Login: naveen (PRINCIPAL)
 [2026-03-24T11:02:53.629Z] [INFO] Login: admin (ADMIN)
+[2026-03-24T15:26:49.871Z] [INFO] Server running on:
+[2026-03-24T15:26:49.873Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T15:26:49.873Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T15:26:49.894Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T15:28:39.701Z] [WARN] Failed login attempt: admin
+[2026-03-24T15:28:49.890Z] [WARN] Failed login attempt: admin
+[2026-03-24T15:34:27.912Z] [INFO] Server running on:
+[2026-03-24T15:34:27.914Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T15:34:27.936Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T15:34:27.914Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T15:35:00.930Z] [INFO] Server running on:
+[2026-03-24T15:35:00.932Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T15:35:00.961Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T15:35:00.932Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T15:35:21.384Z] [INFO] Login: admin (ADMIN)
+[2026-03-24T15:45:33.259Z] [INFO] Server running on:
+[2026-03-24T15:45:33.261Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T15:45:33.282Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T15:45:33.261Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T15:50:18.000Z] [INFO] Server running on:
+[2026-03-24T15:50:18.001Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T15:50:18.001Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T15:50:18.022Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T15:50:34.561Z] [INFO] Server running on:
+[2026-03-24T15:50:34.563Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T15:50:34.563Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T15:50:34.587Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T15:50:44.247Z] [INFO] Server running on:
+[2026-03-24T15:50:44.249Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T15:50:44.248Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T15:50:44.270Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:04:39.707Z] [INFO] Server running on:
+[2026-03-24T16:04:39.709Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:04:39.739Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:04:39.709Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:04:41.459Z] [INFO] Server running on:
+[2026-03-24T16:04:41.460Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:04:41.460Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:04:41.481Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:05:26.106Z] [INFO] Server running on:
+[2026-03-24T16:05:26.107Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:05:26.108Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:05:26.140Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:06:00.092Z] [INFO] Server running on:
+[2026-03-24T16:06:00.093Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:06:00.114Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:06:00.094Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:14:44.191Z] [INFO] Login: admin (ADMIN)
+[2026-03-24T16:37:05.270Z] [INFO] Login: admin (ADMIN)
+[2026-03-24T16:37:33.650Z] [INFO] Server running on:
+[2026-03-24T16:37:33.653Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:37:33.675Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:37:33.653Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:42:11.068Z] [INFO] Server running on:
+[2026-03-24T16:42:11.069Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:42:11.092Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:42:11.070Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:42:32.557Z] [INFO] Server running on:
+[2026-03-24T16:42:32.559Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:42:32.559Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:42:32.579Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:42:41.628Z] [INFO] Server running on:
+[2026-03-24T16:42:41.630Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:42:41.630Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:42:41.654Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:42:51.637Z] [INFO] Server running on:
+[2026-03-24T16:42:51.638Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:42:51.638Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:42:51.658Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:43:02.621Z] [INFO] Server running on:
+[2026-03-24T16:43:02.623Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:43:02.643Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:43:02.623Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:43:13.167Z] [INFO] Server running on:
+[2026-03-24T16:43:13.169Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:43:13.169Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:43:13.188Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:43:29.996Z] [INFO] Server running on:
+[2026-03-24T16:43:29.997Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:43:29.998Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:43:30.020Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:43:43.558Z] [INFO] Server running on:
+[2026-03-24T16:43:43.559Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:43:43.581Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:43:43.560Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:44:00.305Z] [INFO] Server running on:
+[2026-03-24T16:44:00.306Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:44:00.306Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:44:00.326Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:44:17.143Z] [INFO] Server running on:
+[2026-03-24T16:44:17.145Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:44:17.145Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:44:17.173Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:44:37.003Z] [INFO] Server running on:
+[2026-03-24T16:44:37.004Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:44:37.004Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:44:37.024Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:45:07.510Z] [INFO] Server running on:
+[2026-03-24T16:45:07.514Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:45:07.534Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:45:07.514Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:45:37.042Z] [INFO] Server running on:
+[2026-03-24T16:45:37.044Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:45:37.044Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:45:37.069Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:50:41.930Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:50:41.929Z] [INFO] Server running on:
+[2026-03-24T16:50:41.950Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:50:41.930Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:53:12.432Z] [INFO] Server running on:
+[2026-03-24T16:53:12.453Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:53:12.433Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:53:12.433Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:53:51.835Z] [INFO] Server running on:
+[2026-03-24T16:53:51.836Z] [INFO] - Local:   http://localhost:3000
+[2026-03-24T16:53:51.836Z] [INFO] - Network: http://10.31.39.74:3000
+[2026-03-24T16:53:51.856Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-24T16:58:32.156Z] [INFO] Faculty Login: E112206 (Roles: FACULTY)

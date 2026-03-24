@@ -12,6 +12,7 @@ import Announcements from "../shared/Announcements";
 import Materials from "../shared/Materials";
 import Settings from "../shared/Settings";
 import FacultyProfile from "./FacultyProfile";
+import FacultyQuestionPaperManager from "./QuestionPaperManager";
 import { useContext, useEffect, useState } from "react";
 import { getFacultyAssignments } from "../../services/faculty.service";
 import AuthContext from "../../context/AuthProvider";
@@ -49,6 +50,7 @@ const FacultyPortal = () => {
             <Route path="/profile" element={<FacultyProfile />} />
             <Route path="/announcements" element={<Announcements role="FACULTY" />} />
             <Route path="/materials" element={<Materials role="FACULTY" />} />
+            <Route path="/question-papers/*" element={<FacultyQuestionPaperManager />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/faculty" replace />} />
           </Routes>

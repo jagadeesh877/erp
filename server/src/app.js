@@ -84,6 +84,8 @@ app.use('/api/notifications', require('./routes/notificationRoutes'));
 app.use('/api/eligibility', require('./routes/eligibilityRoutes'));
 app.use('/api/student', require('./routes/studentRoutes'));
 app.use('/api', require('./routes/examPrintRoutes'));
+app.use('/api/qp', require('./routes/questionPaperRoutes'));
+
 
 // ─── 404 + Global Error Handler (must be LAST) ───
 app.use(notFound);

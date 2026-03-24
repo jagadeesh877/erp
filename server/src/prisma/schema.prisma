@@ -59,6 +59,7 @@ model Faculty {
   takenAttendance      StudentAttendance[]
   substitutions        Substitution[]      @relation("SubstituteFaculty")
   timetables           Timetable[]
+  questionPapers       QuestionPaper[]     @relation("FacultyQuestionPapers")
 }
 
 model ActivityLog {
@@ -222,6 +223,7 @@ model Subject {
   attendance         StudentAttendance[]
   dummyMappings      SubjectDummyMapping[]
   timetables         Timetable[]
+  questionPapers     QuestionPaper[]     @relation("SubjectQuestionPapers")
 }
 
 model Announcement {
@@ -624,6 +626,30 @@ model AttendanceEligibility {
 
   @@unique([studentId, subjectId, semester])
   @@index([semester, status])
+}
+
+model QuestionPaper {
+  id              Int       @id @default(autoincrement())
+  facultyId       Int?
+  subjectId       Int?
+  subjectCode     String
+  subjectName     String
+  department      String
+  semester        String
+  programme       String
+  ciaType         String
+  date            String
+  session         String    @default("FN")
+  academicYear    String
+  commonTo        String?
+  permittingNotes String?
+  questionsJson   String
+  status          String    @default("DRAFT")
+  rejectionNote   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  faculty         Faculty?  @relation("FacultyQuestionPapers", fields: [facultyId], references: [id], onDelete: SetNull)
+  subject         Subject?  @relation("SubjectQuestionPapers", fields: [subjectId], references: [id], onDelete: SetNull)
 }
 
 /// HOD notification (sent when attendance is not submitted by faculty)

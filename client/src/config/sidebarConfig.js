@@ -64,6 +64,7 @@ export const adminMenu = [
             { key: 'results-consolidation', label: 'Result Consolidation', path: '/admin/results-consolidation', icon: Award },
             { key: 'provisional-results', label: 'Provisional Results', path: '/admin/provisional-results', icon: TrendingUp },
             { key: 'arrears', label: 'Arrear Management', path: '/admin/arrears', icon: ClipboardList },
+            { key: 'question-papers', label: 'CIA Question Papers', path: '/admin/question-papers', icon: FileText },
         ],
     },
     {
@@ -87,6 +88,7 @@ export const facultyMenu = [
     { key: 'results', label: 'View Results', path: '/faculty/results', icon: CheckCircle },
     { key: 'classes', label: 'My Classes', path: '/faculty/classes', icon: Users },
     { key: 'materials', label: 'Materials', path: '/faculty/materials', icon: Book },
+    { key: 'question-papers', label: 'CIA Question Papers', path: '/faculty/question-papers', icon: FileText },
     { key: 'announcements', label: 'Announcements', path: '/faculty/announcements', icon: Bell },
     { key: 'settings', label: 'Settings', path: '/faculty/settings', icon: SettingsIcon },
 ];
