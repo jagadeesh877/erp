@@ -8608,3 +8608,11 @@ TypeError: Cannot read properties of undefined (reading 'map')
 [2026-03-30T11:05:36.638Z] [INFO] - Network: http://172.27.50.143:3000
 [2026-03-30T11:05:36.653Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
 [2026-03-30T11:06:03.867Z] [INFO] Login: admin (ADMIN)
+[2026-03-30T11:08:50.033Z] [INFO] Server running on:
+[2026-03-30T11:08:50.048Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
+[2026-03-30T11:08:50.033Z] [INFO] - Local:   http://localhost:3000
+[2026-03-30T11:08:50.034Z] [INFO] - Network: http://172.27.50.143:3000
+[2026-03-30T11:08:50.041Z] [INFO] Server running on:
+[2026-03-30T11:08:50.042Z] [INFO] - Local:   http://localhost:3000
+[2026-03-30T11:08:50.042Z] [INFO] - Network: http://172.27.50.143:3000
+[2026-03-30T11:08:50.057Z] [INFO] HOD Attendance Cron registered — runs Mon–Sat at 4:50 PM (IST)
