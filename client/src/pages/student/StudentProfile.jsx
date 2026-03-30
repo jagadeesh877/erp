@@ -9,6 +9,10 @@ const StudentProfile = () => {
     const [loading, setLoading] = useState(true);
     const [msg, setMsg] = useState('');
     const fileRef = useRef();
+    
+    const API_URL = window.location.hostname === 'localhost' 
+        ? 'http://localhost:3000' 
+        : `http://${window.location.hostname}:3000`;
 
     useEffect(() => {
         getMyProfile()
@@ -49,7 +53,7 @@ const StudentProfile = () => {
                 <div className="relative z-10 flex-shrink-0">
                     <div className="w-48 h-48 rounded-[3rem] overflow-hidden bg-white/10 border-[6px] border-white/20 shadow-2xl flex items-center justify-center relative group">
                         {p.photoUrl
-                            ? <img src={`http://localhost:3000${p.photoUrl}`} alt="Profile" className="w-full h-full object-cover" />
+                            ? <img src={`${API_URL}${p.photoUrl}`} alt="Profile" className="w-full h-full object-cover" />
                             : <User size={72} className="text-white/20" />
                         }
                     </div>
@@ -121,7 +125,7 @@ const StudentProfile = () => {
                         {[
                             { label: "Father's Name", value: p.fatherName || 'N/A' },
                             { label: "Mother's Name", value: p.motherName || 'N/A' },
-                            { label: 'Date of Birth', value: p.dateOfBirth ? new Date(p.dateOfBirth).toLocaleDateString() : 'N/A' },
+                            { label: 'Date of Birth', value: p.dateOfBirth ? (p.dateOfBirth.includes('/') ? p.dateOfBirth : new Date(p.dateOfBirth).toLocaleDateString()) : 'N/A' },
                             { label: 'Blood Group', value: p.bloodGroup || 'N/A' },
                             { label: 'Gender', value: p.gender || 'N/A' },
                         ].map((item, i) => (

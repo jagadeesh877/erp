@@ -217,7 +217,11 @@ const getStudentDashboard = async (req, res) => {
         const attendancePercentage = attendanceRecords.length > 0 ? ((presentCount / attendanceRecords.length) * 100).toFixed(2) : 0;
 
         res.json({
-            profile: { ...student, fullName: student.name },
+            profile: { 
+                ...student, 
+                fullName: student.name,
+                photoUrl: student.photo ? `/uploads/students/${student.photo}` : null
+            },
             stats: {
                 attendancePercentage,
                 arrearsCount: student.arrears.filter(a => !a.isCleared).length,

@@ -162,9 +162,36 @@ const changePassword = async (req, res) => {
     }
 };
 
-/** Converts a Date object or ISO string to DDMMYYYY format for default password */
+/** Converts a Date object or string (DD/MM/YYYY) to DDMMYYYY format for default password */
 function formatDobPassword(dob) {
-    const d = new Date(dob);
+    if (!dob) return 'student';
+    
+    let d = null;
+
+    // 1. Handle DD/MM/YYYY string format (Common in our Student database/Excel imports)
+    if (typeof dob === 'string' && dob.includes('/')) {
+        const parts = dob.trim().split('/');
+        if (parts.length === 3) {
+            const day = parseInt(parts[0]);
+            const month = parseInt(parts[1]) - 1; // JS months are 0-indexed
+            const year = parseInt(parts[2]);
+            if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
+                d = new Date(year, month, day);
+            }
+        }
+    }
+
+    // 2. Fallback to standard Date parsing if step 1 failed or if dob is already a Date/ISO
+    if (!d || isNaN(d.getTime())) {
+        d = new Date(dob);
+    }
+
+    // 3. Final validation
+    if (!d || isNaN(d.getTime())) {
+        logger.error(`Invalid DOB format encountered: ${dob}`);
+        return 'student'; // Absolute fallback
+    }
+
     const day   = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const year  = d.getFullYear();

@@ -12,5 +12,5 @@ export const executeGlobalPromotion = () => api.post('/admin/promote-global');
 export const promoteFirstYearBatch = (data) => api.post('/admin/promote-first-years', data);
 export const getPromotionPreview = (params) => api.get('/admin/promote-preview', { params });
 
-export const getGradeSheet = (studentId, semester) => api.get(`/admin/students/${studentId}/gradesheet`, { params: { semester }, responseType: 'blob' });
+export const getGradeSheet = (studentId, semester, folioNo) => api.get(`/admin/students/${studentId}/gradesheet`, { params: { semester, folioNo }, responseType: 'blob' });
 export const getIDCard = (studentId) => api.get(`/admin/students/${studentId}/idcard`, { responseType: 'blob' });

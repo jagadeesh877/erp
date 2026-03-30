@@ -8,7 +8,12 @@ const { handleError } = require('../utils/errorUtils');
 
 exports.getSessions = async (req, res) => {
     try {
+        const { examMode } = req.query;
+        const where = {};
+        if (examMode) where.examMode = examMode;
+
         const sessions = await prisma.examSession.findMany({
+            where,
             include: {
                 subjects: { include: { subject: true } },
                 _count: { select: { allocations: true } }
@@ -39,12 +44,71 @@ exports.createSession = async (req, res) => {
             });
 
             if (subjectIds && subjectIds.length > 0) {
+                const sIds = subjectIds.map(id => parseInt(id));
+                console.log("[createSession] subjectIds:", sIds);
                 await tx.examSessionSubjects.createMany({
-                    data: subjectIds.map(id => ({
+                    data: sIds.map(id => ({
                         examSessionId: newSession.id,
-                        subjectId: parseInt(id)
+                        subjectId: id
                     }))
                 });
+
+                // 📢 NEW: Create Announcements for Faculty
+                const subjects = await tx.subject.findMany({
+                    where: { id: { in: sIds } },
+                    select: { department: true, semester: true }
+                });
+                console.log("[createSession] found subjects:", subjects.length);
+
+                const uniqueTargets = [];
+                const seen = new Set();
+                subjects.forEach(s => {
+                    const key = `${s.department}-${s.semester}`;
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        uniqueTargets.push(s);
+                    }
+                });
+                console.log("[createSession] uniqueTargets:", uniqueTargets.length);
+
+                for (const target of uniqueTargets) {
+                    console.log("[createSession] Creating announcement for:", target.department, target.semester);
+                    await tx.announcement.create({
+                        data: {
+                            title: `Marks Entry Open: ${examName}`,
+                            content: `The marks entry portal is now open for ${examName} (${examMode || 'CIA'}). You can now submit marks for your assigned subjects in the Enter Marks tab.`,
+                            category: "EXAM",
+                            department: target.department,
+                            semester: target.semester,
+                            postedBy: req.user.id
+                        }
+                    });
+                }
+
+                // 🔔 NEW: Create Notifications (Bell Icon) for each Faculty
+                const facultyAssignments = await tx.facultyAssignment.findMany({
+                    where: { subjectId: { in: sIds } },
+                    select: { facultyId: true }
+                });
+
+                const uniqueFacultyIds = Array.from(new Set(facultyAssignments.map(a => a.facultyId)));
+                console.log("[createSession] notifying faculty count:", uniqueFacultyIds.length);
+
+                // Find a sender ID (any active faculty)
+                const sender = await tx.faculty.findFirst({ where: { isActive: true } });
+                
+                if (sender) {
+                    for (const fId of uniqueFacultyIds) {
+                        await tx.notification.create({
+                            data: {
+                                hodId: fId, // Field repurposed as recipientId
+                                facultyId: sender.id, // Sender
+                                message: `Marks entry is now open for ${examName} (${examMode || 'CIA'})`,
+                                type: "GENERAL"
+                            }
+                        });
+                    }
+                }
             }
 
             return newSession;
@@ -316,8 +380,8 @@ exports.generateAllocations = async (req, res) => {
             filteredRegular.forEach(s => s.currentSubjectId = sub.id);
             allEligibleStudents = [...allEligibleStudents, ...filteredRegular];
 
-            // 1b. Fetch Arrear Students IF mode is END_SEM
-            if (session.examMode === 'END_SEM') {
+            // 1b. Fetch Arrear Students IF mode is END_SEM or LAB
+            if (['END_SEM', 'LAB'].includes(session.examMode)) {
                 const arrearAttempts = await prisma.arrearAttempt.findMany({
                     where: {
                         arrear: { subjectId: sub.id },

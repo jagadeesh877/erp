@@ -20,7 +20,7 @@ exports.generateHallTickets = async (req, res) => {
             return res.status(400).json({ message: 'examSessionId is required' });
         }
 
-        // Get exam session with subjects
+        // 1. Get exam session with subjects
         const examSession = await prisma.examSession.findUnique({
             where: { id: parseInt(examSessionId) },
             include: {
@@ -29,115 +29,116 @@ exports.generateHallTickets = async (req, res) => {
         });
         if (!examSession) return res.status(404).json({ message: 'Exam session not found' });
 
-        // Get hall allocations for this session
-        const where = { examSessionId: parseInt(examSessionId) };
-        const andConditions = [];
+        // 2. Build Student Filter
+        const studentWhere = { status: 'ACTIVE' };
         if (department) {
-            andConditions.push({
-                OR: [
-                    { department: department },
-                    { student: { department: department } },
-                    { student: { departmentRef: { code: department } } },
-                    { student: { departmentRef: { name: department } } }
-                ]
-            });
+            studentWhere.OR = [
+                { department: department },
+                { departmentRef: { code: department } },
+                { departmentRef: { name: department } }
+            ];
         }
         if (semester) {
-            andConditions.push({
-                OR: [
-                    { student: { semester: parseInt(semester) } },
-                    { student: { currentSemester: parseInt(semester) } }
-                ]
-            });
+            studentWhere.semester = parseInt(semester);
         }
         if (section) {
-            andConditions.push({
-                OR: [
-                    { student: { section: section } },
-                    { student: { sectionRef: { name: section } } }
-                ]
-            });
+            studentWhere.section = section;
         }
-        if (andConditions.length > 0) where.AND = andConditions;
 
-        const allocations = await prisma.hallAllocation.findMany({
-            where,
+        // 3. Fetch Students with their Marks (Registrations) and existing Allocations
+        const students = await prisma.student.findMany({
+            where: studentWhere,
             include: {
-                student: {
-                    include: { 
-                        departmentRef: true,
-                        eligibility: {
-                            where: { semester: parseInt(semester) || undefined }
-                        },
-                        arrears: {
-                            where: { isCleared: false }
-                        }
-                    }
+                departmentRef: true,
+                marks: {
+                    include: { subject: true }
                 },
-                hall: true,
-                subject: true
+                hallAllocations: {
+                    where: { examSessionId: parseInt(examSessionId) },
+                    include: { hall: true }
+                },
+                eligibility: {
+                    where: { semester: parseInt(semester) || undefined }
+                },
+                arrears: {
+                    where: { isCleared: false },
+                    include: { subject: true }
+                }
             },
-            orderBy: [{ student: { rollNo: 'asc' } }, { seatNumber: 'asc' }]
+            orderBy: { rollNo: 'asc' }
         });
 
-        if (!allocations.length) {
-            return res.status(404).json({ message: 'No hall allocations found for this session.' });
+        if (!students.length) {
+            return res.status(404).json({ message: 'No students found for criteria.' });
         }
 
-        // Group allocations by student
-        const byStudent = {};
-        for (const alloc of allocations) {
-            const sid = alloc.studentId;
-            const student = alloc.student;
-            const subject = alloc.subject;
+        // 4. Map students to their subjects for this session
+        const sessionSubjectIds = new Set(examSession.subjects.map(s => s.subjectId));
+        const hallTicketData = [];
 
-            // Enforcement of Attendance Eligibility (SA Check)
-            const eligibility = student.eligibility?.find(e => e.subjectId === subject.id);
-            if (eligibility && eligibility.status === 'DETAINED' && !eligibility.isException) {
-                logger.warn(`Skipping Hall Ticket for Student ${student.rollNo}, Subject ${subject.code} - DETAINED (No Exception)`);
-                continue;
-            }
+        for (const student of students) {
+            // Include ALL current semester subjects (from Marks) + Arrear subjects THAT ARE IN THE SESSION
+            const currentSemesterSubjects = student.marks.map(m => m.subject).filter(Boolean);
+            const arrearSubjectsInSession = student.arrears
+                .map(a => a.subject)
+                .filter(sub => sub && sessionSubjectIds.has(sub.id));
 
-            // Find specific date for this subject in this session
-            const sessionSubject = examSession.subjects.find(s => s.subjectId === subject.id);
-            const rawDate = sessionSubject?.examDate || examSession.examDate || examSession.date || Date.now();
-            const formattedDate = new Date(rawDate).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const totalSubjects = [...currentSemesterSubjects, ...arrearSubjectsInSession];
 
-            if (!byStudent[sid]) {
-                byStudent[sid] = {
-                    ...student,
-                    subjects: []
+            // If a student has NO subjects at all, skip them
+            if (totalSubjects.length === 0) continue;
+
+            const ticketSubjects = totalSubjects.map(subject => {
+                // Check attendance eligibility (SA Check)
+                const eligibility = student.eligibility?.find(e => e.subjectId === subject.id);
+                const isDetained = eligibility && eligibility.status === 'DETAINED' && !eligibility.isException;
+
+                // Find allocation for hall/seat if it exists
+                const alloc = student.hallAllocations.find(a => a.subjectId === subject.id);
+
+                // Determine Date: SessionSubject-specific date > Session global date
+                const sessionSub = examSession.subjects.find(s => s.subjectId === subject.id);
+                const rawDate = sessionSub?.examDate || examSession.examDate || examSession.date || null;
+                const formattedDate = rawDate 
+                    ? new Date(rawDate).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                    : '';
+
+                return {
+                    code: subject.code,
+                    name: subject.name,
+                    subjectCategory: subject.subjectCategory || 'THEORY',
+                    semester: subject.semester,
+                    examDate: formattedDate,
+                    session: examSession.session || 'FN',
+                    hallNumber: alloc?.hall?.hallName || alloc?.hall?.name || (subject.subjectCategory === 'LAB' ? 'LAB' : '-'),
+                    seatNumber: alloc?.seatNumber || '-',
+                    isDetained
                 };
-            }
-            
-            const isArrear = student.arrears?.some(a => a.subjectId === subject.id) || false;
+            }).filter(s => !s.isDetained); // Filter out detained subjects from hall ticket
 
-            byStudent[sid].subjects.push({
-                code: subject?.code,
-                name: subject?.name,
-                subjectCategory: subject?.subjectCategory || 'THEORY',
-                semester: subject?.semester,
-                examDate: formattedDate,
-                session: examSession.session || 'FN',
-                hallNumber: alloc.hall?.hallName || alloc.hall?.name || '',
-                seatNumber: alloc.seatNumber || '',
-                isArrear
-            });
+            if (ticketSubjects.length > 0) {
+                hallTicketData.push({
+                    ...student,
+                    subjects: ticketSubjects
+                });
+            }
         }
 
-        const students = Object.values(byStudent);
+        if (!hallTicketData.length) {
+            return res.status(404).json({ message: 'No eligible students for hall tickets in this session.' });
+        }
 
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename=hall_tickets_sem${semester}_${department || 'ALL'}.pdf`);
         
-        // Use month/year from session if available for the session name/header
         const headerTitle = examSession.month && examSession.year 
             ? `(${examSession.month} ${examSession.year})`
             : examSession.examName || '';
             
-        pdfService.generateHallTicket(res, { students, sessionName: headerTitle });
+        pdfService.generateHallTicket(res, { students: hallTicketData, sessionName: headerTitle });
 
-        logger.info(`Hall tickets generated for ${students.length} students — Session ${examSessionId}`);
+        logger.info(`Hall tickets generated for ${hallTicketData.length} students — Session ${examSessionId}`);
+
     } catch (error) {
         handleError(res, error, "Failed to generate hall tickets");
     }

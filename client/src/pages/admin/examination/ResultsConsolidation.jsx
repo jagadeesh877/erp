@@ -23,7 +23,6 @@ const EndSemMarksEntry = () => {
         department: "",
         year: "",
         semester: "",
-        section: "",
         subjectId: "",
     });
 
@@ -77,7 +76,6 @@ const EndSemMarksEntry = () => {
         const isYear1 = parseInt(filters.semester) <= 2;
         if (
             !filters.semester ||
-            !filters.section ||
             !filters.subjectId ||
             (!isYear1 && !filters.department)
         ) {
@@ -204,7 +202,7 @@ const EndSemMarksEntry = () => {
         });
 
         const buffer = await workbook.xlsx.writeBuffer();
-        saveAs(new Blob([buffer]), `Results_${filters.section}_${filters.subjectId}.xlsx`);
+        saveAs(new Blob([buffer]), `Results_${filters.department || 'GEN'}_Sem${filters.semester}_${filters.subjectId}.xlsx`);
     };
 
     const isYear1 = parseInt(filters.semester) <= 2;
@@ -332,23 +330,6 @@ const EndSemMarksEntry = () => {
                             <option value="">Choose...</option>
                             {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
                                 <option key={s} value={s}>Sem {s}</option>
-                            ))}
-                        </CustomSelect>
-                    </div>
-                    <div className="relative z-30">
-                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 px-1">
-                            Section
-                        </label>
-                        <CustomSelect
-                            className="w-full"
-                            value={filters.section}
-                            onChange={(e) =>
-                                setFilters({ ...filters, section: e.target.value })
-                            }
-                        >
-                            <option value="">Choose...</option>
-                            {["A", "B", "C", "D"].map((s) => (
-                                <option key={s} value={s}>Section {s}</option>
                             ))}
                         </CustomSelect>
                     </div>
@@ -494,8 +475,11 @@ const EndSemMarksEntry = () => {
                                             <td className="px-8 py-6">
                                                 <div className="flex flex-col">
                                                     <span className="font-black text-[#003B73]">{s.name}</span>
-                                                    <span className="font-mono text-[10px] uppercase text-gray-400 font-bold tracking-widest">
+                                                    <span className="font-mono text-[10px] uppercase text-gray-400 font-bold tracking-widest flex items-center gap-2">
                                                         {s.rollNo} • {s.registerNumber}
+                                                        {s.isArrear && (
+                                                            <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded text-[8px] font-black border border-amber-200">ARREAR</span>
+                                                        )}
                                                     </span>
                                                 </div>
                                             </td>
@@ -539,7 +523,7 @@ const EndSemMarksEntry = () => {
                                                         <span className={`inline-flex items-center justify-center px-4 py-2 rounded-xl font-black text-sm border font-mono ${
                                                             s.total100 === 'UA' ? 'bg-red-50 text-red-500 border-red-100' : 'bg-gray-50 text-[#003B73] border-gray-100'
                                                         }`}>
-                                                            {s.total100}
+                                                            {s.external60}
                                                         </span>
                                                     </td>
                                                 </>

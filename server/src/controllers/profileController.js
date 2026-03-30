@@ -23,7 +23,12 @@ const getProfile = async (req, res) => {
                 }
             });
             if (!student) return res.status(404).json({ message: 'Student not found' });
-            return res.json(student);
+            
+            // Map for consistency and specify upload path
+            return res.json({
+                ...student,
+                photoUrl: student.photo ? `/uploads/students/${student.photo}` : null
+            });
         }
 
         // Staff roles

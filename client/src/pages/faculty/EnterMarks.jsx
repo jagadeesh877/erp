@@ -43,6 +43,14 @@ const EnterMarks = () => {
     fetchAssignments();
   }, []);
 
+  const isSessionActive = () => {
+    if (selectedExam === 'cia1') return activeSessions.some(s => s.examMode === 'CIA 1' && !s.isLocked);
+    if (selectedExam === 'cia2') return activeSessions.some(s => s.examMode === 'CIA 2' && !s.isLocked);
+    if (selectedExam === 'cia3') return activeSessions.some(s => s.examMode === 'CIA 3' && !s.isLocked);
+    if (selectedExam === 'lab_marks' || selectedExam === 'integrated_lab') return activeSessions.some(s => s.examMode === 'LAB' && !s.isLocked);
+    return false;
+  };
+
   const fetchAssignments = async () => {
     try {
       const [assignmentsRes, sessionsRes] = await Promise.all([
@@ -386,6 +394,21 @@ const EnterMarks = () => {
             </div>
           </div>
         )}
+
+        {!isSessionActive() && (
+          <div className="mt-4 p-4 bg-amber-50 border-l-4 border-amber-500 rounded-lg flex items-start gap-3 animate-pulse">
+            <AlertCircle className="text-amber-600 flex-shrink-0 mt-0.5" size={20} />
+            <div>
+              <p className="font-bold text-amber-800 uppercase tracking-tight">
+                Session Inactive / Closed
+              </p>
+              <p className="text-sm text-amber-700 mt-1">
+                The marks entry portal for <strong>{selectedExam.toUpperCase().replace("CIA", "CIA-")}</strong> is currently not open. 
+                Please contact the Admin/COE to enable this session.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Marks Table */}
@@ -422,19 +445,21 @@ const EnterMarks = () => {
                     <th className="p-4 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Roll No</th>
                     <th className="p-4 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Student Name</th>
 
-                    {(selectedExam === 'integrated_lab' || selectedExam === 'lab_marks') ? (
-                      <>
-                        <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Attendance (25)</th>
-                        <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Observation (25)</th>
-                        <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Record (25)</th>
-                        <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Model Exam (25)</th>
-                      </>
-                    ) : (
-                      <>
-                        <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Test (60)</th>
-                        <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Assignment (20)</th>
-                        <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Attendance (20)</th>
-                      </>
+                    {isSessionActive() && (
+                      (selectedExam === 'integrated_lab' || selectedExam === 'lab_marks') ? (
+                        <>
+                          <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Attendance (25)</th>
+                          <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Observation (25)</th>
+                          <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Record (25)</th>
+                          <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Model Exam (25)</th>
+                        </>
+                      ) : (
+                        <>
+                          <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Test (60)</th>
+                          <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Assignment (20)</th>
+                          <th className="p-4 text-center font-black text-[#003B73] uppercase tracking-widest text-[10px] bg-blue-50/50">Attendance (20)</th>
+                        </>
+                      )
                     )}
                     <th className="p-4 text-center font-black text-emerald-600 uppercase tracking-widest text-[10px] bg-emerald-50/50 w-24">Total (100)</th>
                   </tr>
@@ -468,19 +493,21 @@ const EnterMarks = () => {
                         <td className="p-4 font-black text-[#003B73] font-mono text-sm uppercase tracking-tighter">{s.rollNo}</td>
                         <td className="p-4 font-bold text-gray-800 text-sm">{s.name}</td>
 
-                        {(selectedExam === 'integrated_lab' || selectedExam === 'lab_marks') ? (
-                          <>
-                            <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks.lab_attendance) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks.lab_attendance === -1 ? "-1" : (s.marks.lab_attendance ?? "")} onChange={(e) => handleInputChange(s.studentId, "lab_attendance", e.target.value)} disabled={isLocked} /></td>
-                            <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks.lab_observation) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks.lab_observation === -1 ? "-1" : (s.marks.lab_observation ?? "")} onChange={(e) => handleInputChange(s.studentId, "lab_observation", e.target.value)} disabled={isLocked} /></td>
-                            <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks.lab_record) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks.lab_record === -1 ? "-1" : (s.marks.lab_record ?? "")} onChange={(e) => handleInputChange(s.studentId, "lab_record", e.target.value)} disabled={isLocked} /></td>
-                            <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks.lab_model) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks.lab_model === -1 ? "-1" : (s.marks.lab_model ?? "")} onChange={(e) => handleInputChange(s.studentId, "lab_model", e.target.value)} disabled={isLocked} /></td>
-                          </>
-                        ) : (
-                          <>
-                            <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks[`${selectedExam}_test`]) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks[`${selectedExam}_test`] === -1 ? "-1" : (s.marks[`${selectedExam}_test`] ?? "")} onChange={(e) => handleInputChange(s.studentId, "test", e.target.value)} disabled={isLocked} /></td>
-                            <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks[`${selectedExam}_assignment`]) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks[`${selectedExam}_assignment`] === -1 ? "-1" : (s.marks[`${selectedExam}_assignment`] ?? "")} onChange={(e) => handleInputChange(s.studentId, "assignment", e.target.value)} disabled={isLocked} /></td>
-                            <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks[`${selectedExam}_attendance`]) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks[`${selectedExam}_attendance`] === -1 ? "-1" : (s.marks[`${selectedExam}_attendance`] ?? "")} onChange={(e) => handleInputChange(s.studentId, "attendance", e.target.value)} disabled={isLocked} /></td>
-                          </>
+                        {isSessionActive() && (
+                          (selectedExam === 'integrated_lab' || selectedExam === 'lab_marks') ? (
+                            <>
+                              <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks.lab_attendance) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks.lab_attendance === -1 ? "-1" : (s.marks.lab_attendance ?? "")} onChange={(e) => handleInputChange(s.studentId, "lab_attendance", e.target.value)} disabled={isLocked} /></td>
+                              <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks.lab_observation) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks.lab_observation === -1 ? "-1" : (s.marks.lab_observation ?? "")} onChange={(e) => handleInputChange(s.studentId, "lab_observation", e.target.value)} disabled={isLocked} /></td>
+                              <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks.lab_record) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks.lab_record === -1 ? "-1" : (s.marks.lab_record ?? "")} onChange={(e) => handleInputChange(s.studentId, "lab_record", e.target.value)} disabled={isLocked} /></td>
+                              <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks.lab_model) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks.lab_model === -1 ? "-1" : (s.marks.lab_model ?? "")} onChange={(e) => handleInputChange(s.studentId, "lab_model", e.target.value)} disabled={isLocked} /></td>
+                            </>
+                          ) : (
+                            <>
+                              <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks[`${selectedExam}_test`]) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks[`${selectedExam}_test`] === -1 ? "-1" : (s.marks[`${selectedExam}_test`] ?? "")} onChange={(e) => handleInputChange(s.studentId, "test", e.target.value)} disabled={isLocked} /></td>
+                              <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks[`${selectedExam}_assignment`]) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks[`${selectedExam}_assignment`] === -1 ? "-1" : (s.marks[`${selectedExam}_assignment`] ?? "")} onChange={(e) => handleInputChange(s.studentId, "assignment", e.target.value)} disabled={isLocked} /></td>
+                              <td className="p-2"><input type="number" className={`w-full p-3 border-2 rounded-xl text-center font-black transition-all ${isLocked ? "bg-gray-50 border-gray-100 text-gray-400" : isAbs(s.marks[`${selectedExam}_attendance`]) ? "bg-red-50 border-red-200 text-red-600" : "bg-white border-gray-100 focus:border-[#003B73]"}`} value={s.marks[`${selectedExam}_attendance`] === -1 ? "-1" : (s.marks[`${selectedExam}_attendance`] ?? "")} onChange={(e) => handleInputChange(s.studentId, "attendance", e.target.value)} disabled={isLocked} /></td>
+                            </>
+                          )
                         )}
 
                         <td className="p-4 text-center">
@@ -517,8 +544,8 @@ const EnterMarks = () => {
                 </button>
                 <button
                   onClick={handleSave}
-                  disabled={saving || isLocked}
-                  className={`flex-1 md:flex-none px-10 py-5 rounded-[24px] font-black text-[10px] uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-3 shadow-xl ${isLocked ? "bg-gray-100 text-gray-300 cursor-not-allowed" : "bg-[#003B73] text-white hover:bg-[#002850] active:scale-95"}`}
+                  disabled={saving || isLocked || !isSessionActive()}
+                  className={`flex-1 md:flex-none px-10 py-5 rounded-[24px] font-black text-[10px] uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-3 shadow-xl ${isLocked || !isSessionActive() ? "bg-gray-100 text-gray-300 cursor-not-allowed" : "bg-[#003B73] text-white hover:bg-[#002850] active:scale-95"}`}
                 >
                   {saving ? (
                     <div className="animate-spin rounded-full h-5 w-5 border-2 border-white/50 border-t-white" />

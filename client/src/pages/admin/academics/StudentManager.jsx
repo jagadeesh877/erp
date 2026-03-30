@@ -113,8 +113,6 @@ const StudentManager = ({ readOnly = false }) => {
   });
 
   const [showBulkModal, setShowBulkModal] = useState(false);
-  const [bulkFile, setBulkFile] = useState(null);
-  const [bulkZipFile, setBulkZipFile] = useState(null);
   const [bulkUploading, setBulkUploading] = useState(false);
   const [bulkResult, setBulkResult] = useState(null);
   const [bulkConfig, setBulkConfig] = useState({
@@ -366,6 +364,12 @@ const StudentManager = ({ readOnly = false }) => {
           if (!yearMatch) return false;
         }
 
+        // Semester enforced (New strict check)
+        if (selectedSemester) {
+          const semMatch = String(s.semester || s.currentSemester) === String(selectedSemester);
+          if (!semMatch) return false;
+        }
+
         return (s.status !== 'PASSED_OUT');
       });
 
@@ -545,7 +549,8 @@ const StudentManager = ({ readOnly = false }) => {
       "S.No", "Roll No", "Register No", "Student Name", 
       "Department", "Year", "Semester", "Section", "Regulation", "Batch",
       "DOB", "Gender", "Blood Group", "Nationality", "Phone", "Email", 
-      "Address", "Father Name", "Father Phone", "Mother Name", "Mother Phone", "Photo URL"
+      "Address", "Father Name", "Father Phone", "Mother Name", "Mother Phone", 
+      "UMIS Number", "Aadhaar Number", "Photo URL"
     ];
     worksheet.getRow(3).font = { bold: true };
     worksheet.getRow(3).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF00B0F0" } };
@@ -572,6 +577,8 @@ const StudentManager = ({ readOnly = false }) => {
       { key: "fatherPhone", width: 15 },
       { key: "motherName", width: 25 },
       { key: "motherPhone", width: 15 },
+      { key: "umisNumber", width: 20 },
+      { key: "aadharNumber", width: 20 },
       { key: "photo", width: 30 },
     ];
 
@@ -586,11 +593,12 @@ const StudentManager = ({ readOnly = false }) => {
       section: "A",
       regulation: "2023",
       batch: "2024-2028",
-      dateOfBirth: "01/05/2006",
-      gender: "Male",
-      bloodGroup: "O+",
-      phoneNumber: "9876543210",
-      email: "arjun@example.com",
+      fatherName: "KARTHIK S",
+      fatherPhone: "9876543211",
+      motherName: "SUMATHI K",
+      motherPhone: "9876543212",
+      umisNumber: "UMIS12345678",
+      aadharNumber: "1234 5678 9012",
       photo: "E1245001.jpg"
     });
 
@@ -606,8 +614,9 @@ const StudentManager = ({ readOnly = false }) => {
       regulation: "2023",
       batch: "2024-2028",
       dateOfBirth: "12/10/2006",
-      gender: "Female",
-      bloodGroup: "A+",
+      motherName: "LATHA S",
+      umisNumber: "UMIS87654321",
+      aadharNumber: "9876 5432 1098",
       photo: "E1244001.png"
     });
 
@@ -623,16 +632,26 @@ const StudentManager = ({ readOnly = false }) => {
     window.URL.revokeObjectURL(url);
   };
 
-  const handleBulkUpload = async (e) => {
-    e.preventDefault();
-    if (!bulkFile) return;
+  const safeCellValue = (cell) => {
+    if (!cell || cell.value === null || cell.value === undefined) return "";
+    if (typeof cell.value === 'object') {
+      if (cell.value.result !== undefined && cell.value.result !== null) return String(cell.value.result);
+      if (cell.value.text !== undefined && cell.value.text !== null) return String(cell.value.text);
+      if (cell.value.richText) return cell.value.richText.map(rt => rt.text).join("");
+      return "";
+    }
+    return String(cell.value);
+  };
+
+  const handleBulkUpload = async (uploadedFile, uploadedZip) => {
+    if (!uploadedFile) return;
 
     setBulkUploading(true);
     setBulkResult(null);
 
     try {
       const workbook = new ExcelJS.Workbook();
-      const buffer = await bulkFile.arrayBuffer();
+      const buffer = await uploadedFile.arrayBuffer();
       await workbook.xlsx.load(buffer);
 
       // Find first non-empty worksheet
@@ -664,7 +683,8 @@ const StudentManager = ({ readOnly = false }) => {
         department: -1, year: -1, semester: -1, section: -1, regulation: -1, batch: -1,
         dateOfBirth: -1, gender: -1, bloodGroup: -1, nationality: -1,
         phoneNumber: -1, email: -1, address: -1, 
-        fatherName: -1, fatherPhone: -1, motherName: -1, motherPhone: -1, photoURL: -1
+        fatherName: -1, fatherPhone: -1, motherName: -1, motherPhone: -1,
+        umisNumber: -1, aadharNumber: -1, photoURL: -1
       };
       let headersFound = false;
 
@@ -675,10 +695,11 @@ const StudentManager = ({ readOnly = false }) => {
             department: -1, year: -1, semester: -1, section: -1, regulation: -1, batch: -1,
             dateOfBirth: -1, gender: -1, bloodGroup: -1, nationality: -1,
             phoneNumber: -1, email: -1, address: -1, 
-            fatherName: -1, fatherPhone: -1, motherName: -1, motherPhone: -1, photoURL: -1
+            fatherName: -1, fatherPhone: -1, motherName: -1, motherPhone: -1,
+            umisNumber: -1, aadharNumber: -1, photoURL: -1
           };
           row.eachCell((cell, colNumber) => {
-            const text = String(cell.text || "").toLowerCase().replace(/[^a-z]/g, '');
+            const text = safeCellValue(cell).toLowerCase().replace(/[^a-z]/g, '');
             if (text === "name" || text === "studentname") tempMap.name = colNumber;
             else if (text.includes("roll")) tempMap.rollNo = colNumber;
             else if (text.includes("reg") && !text.includes("regulation")) tempMap.registerNumber = colNumber;
@@ -699,7 +720,10 @@ const StudentManager = ({ readOnly = false }) => {
             }
             else if (text.includes("email")) tempMap.email = colNumber;
             else if (text.includes("address")) tempMap.address = colNumber;
+            else if (text.includes("father") && text.includes("name")) tempMap.fatherName = colNumber;
             else if (text.includes("mother") && text.includes("name")) tempMap.motherName = colNumber;
+            else if (text.includes("umis")) tempMap.umisNumber = colNumber;
+            else if (text.includes("aadhar") || text.includes("adhar") || text.includes("aadhaar")) tempMap.aadharNumber = colNumber;
             else if (text.includes("photo") || text.includes("image")) tempMap.photoURL = colNumber;
           });
 
@@ -713,7 +737,7 @@ const StudentManager = ({ readOnly = false }) => {
           // Auto-detect Batch from header row (Row 2 usually contains it)
           let headerText = "";
           row.eachCell((cell) => {
-            headerText += " " + String(cell.text || "");
+            headerText += " " + safeCellValue(cell);
           });
           
           const batchMatch = headerText.match(/(\d{4})[^\d](\d{4})/);
@@ -727,33 +751,35 @@ const StudentManager = ({ readOnly = false }) => {
         }
 
         // Extract data
-        const nameVal = headerKeys.name !== -1 ? String(row.getCell(headerKeys.name).text || "").trim() : "";
-        const rollVal = headerKeys.rollNo !== -1 ? String(row.getCell(headerKeys.rollNo).text || "").trim() : "";
-        const regVal = headerKeys.registerNumber !== -1 ? String(row.getCell(headerKeys.registerNumber).text || "").trim() : "";
+        const nameVal = headerKeys.name !== -1 ? safeCellValue(row.getCell(headerKeys.name)).trim() : "";
+        const rollVal = headerKeys.rollNo !== -1 ? safeCellValue(row.getCell(headerKeys.rollNo)).trim() : "";
+        const regVal = headerKeys.registerNumber !== -1 ? safeCellValue(row.getCell(headerKeys.registerNumber)).trim() : "";
         
-        const deptVal = headerKeys.department !== -1 ? String(row.getCell(headerKeys.department).text || "").trim() : "";
-        const yearVal = headerKeys.year !== -1 ? String(row.getCell(headerKeys.year).text || "").trim() : "";
-        const semVal = headerKeys.semester !== -1 ? String(row.getCell(headerKeys.semester).text || "").trim() : "";
-        const secVal = headerKeys.section !== -1 ? String(row.getCell(headerKeys.section).text || "").trim() : "";
-        const reguVal = headerKeys.regulation !== -1 ? String(row.getCell(headerKeys.regulation).text || "").trim() : "";
-        const bchVal = headerKeys.batch !== -1 ? String(row.getCell(headerKeys.batch).text || "").trim() : "";
-
-        const dob = headerKeys.dateOfBirth !== -1 ? String(row.getCell(headerKeys.dateOfBirth).text || "").trim() : "";
-        const gender = headerKeys.gender !== -1 ? String(row.getCell(headerKeys.gender).text || "").trim() : "";
-        const blood = headerKeys.bloodGroup !== -1 ? String(row.getCell(headerKeys.bloodGroup).text || "").trim() : "";
-        const nation = headerKeys.nationality !== -1 ? String(row.getCell(headerKeys.nationality).text || "").trim() : "";
-        const phone = headerKeys.phoneNumber !== -1 ? String(row.getCell(headerKeys.phoneNumber).text || "").trim() : "";
-        const email = headerKeys.email !== -1 ? String(row.getCell(headerKeys.email).text || "").trim() : "";
-        const addr = headerKeys.address !== -1 ? String(row.getCell(headerKeys.address).text || "").trim() : "";
-        const fName = headerKeys.fatherName !== -1 ? String(row.getCell(headerKeys.fatherName).text || "").trim() : "";
-        const fPhone = headerKeys.fatherPhone !== -1 ? String(row.getCell(headerKeys.fatherPhone).text || "").trim() : "";
-        const mName = headerKeys.motherName !== -1 ? String(row.getCell(headerKeys.motherName).text || "").trim() : "";
-        const mPhone = headerKeys.motherPhone !== -1 ? String(row.getCell(headerKeys.motherPhone).text || "").trim() : "";
+        const deptVal = headerKeys.department !== -1 ? safeCellValue(row.getCell(headerKeys.department)).trim() : "";
+        const yearVal = headerKeys.year !== -1 ? safeCellValue(row.getCell(headerKeys.year)).trim() : "";
+        const semVal = headerKeys.semester !== -1 ? safeCellValue(row.getCell(headerKeys.semester)).trim() : "";
+        const secVal = headerKeys.section !== -1 ? safeCellValue(row.getCell(headerKeys.section)).trim() : "";
+        const reguVal = headerKeys.regulation !== -1 ? safeCellValue(row.getCell(headerKeys.regulation)).trim() : "";
+        const bchVal = headerKeys.batch !== -1 ? safeCellValue(row.getCell(headerKeys.batch)).trim() : "";
+ 
+        const dob = headerKeys.dateOfBirth !== -1 ? safeCellValue(row.getCell(headerKeys.dateOfBirth)).trim() : "";
+        const gender = headerKeys.gender !== -1 ? safeCellValue(row.getCell(headerKeys.gender)).trim() : "";
+        const blood = headerKeys.bloodGroup !== -1 ? safeCellValue(row.getCell(headerKeys.bloodGroup)).trim() : "";
+        const nation = headerKeys.nationality !== -1 ? safeCellValue(row.getCell(headerKeys.nationality)).trim() : "";
+        const phone = headerKeys.phoneNumber !== -1 ? safeCellValue(row.getCell(headerKeys.phoneNumber)).trim() : "";
+        const email = headerKeys.email !== -1 ? safeCellValue(row.getCell(headerKeys.email)).trim() : "";
+        const addr = headerKeys.address !== -1 ? safeCellValue(row.getCell(headerKeys.address)).trim() : "";
+        const fName = headerKeys.fatherName !== -1 ? safeCellValue(row.getCell(headerKeys.fatherName)).trim() : "";
+        const fPhone = headerKeys.fatherPhone !== -1 ? safeCellValue(row.getCell(headerKeys.fatherPhone)).trim() : "";
+        const mName = headerKeys.motherName !== -1 ? safeCellValue(row.getCell(headerKeys.motherName)).trim() : "";
+        const mPhone = headerKeys.motherPhone !== -1 ? safeCellValue(row.getCell(headerKeys.motherPhone)).trim() : "";
+        const umisVal = headerKeys.umisNumber !== -1 ? safeCellValue(row.getCell(headerKeys.umisNumber)).trim() : "";
+        const aadharVal = headerKeys.aadharNumber !== -1 ? safeCellValue(row.getCell(headerKeys.aadharNumber)).trim() : "";
         
         let photo = "";
         const photoCell = row.getCell(headerKeys.photoURL);
         if (photoCell && photoCell.value) {
-           photo = String(photoCell.value).trim();
+           photo = safeCellValue(photoCell).trim();
         }
 
         if (!nameVal && !rollVal && !regVal) return;
@@ -792,6 +818,8 @@ const StudentManager = ({ readOnly = false }) => {
             fatherPhone: fPhone || "",
             motherName: mName || "",
             motherPhone: mPhone || "",
+            umisNumber: umisVal || null,
+            aadharNumber: aadharVal || null,
             photo: photo || "",
           });
         }
@@ -802,8 +830,8 @@ const StudentManager = ({ readOnly = false }) => {
 
       const formData = new FormData();
       formData.append('students', JSON.stringify(students));
-      if (bulkZipFile) {
-        formData.append('photosZip', bulkZipFile);
+      if (uploadedZip) {
+        formData.append('photosZip', uploadedZip);
       }
 
       const res = await bulkUploadStudents(formData);
@@ -841,7 +869,6 @@ const StudentManager = ({ readOnly = false }) => {
           <div className="flex gap-4">
             <button
               onClick={() => {
-                setBulkFile(null);
                 const isFirstYear = selectedCategory === 'FIRST_YEAR';
                 setBulkConfig({
                   ...bulkConfig,
@@ -1161,16 +1188,16 @@ const StudentManager = ({ readOnly = false }) => {
                       ws.eachRow((row, rn) => {
                         if (rn === 1) {
                           row.eachCell((cell, cn) => {
-                            const h = String(cell.value || '').toLowerCase().replace(/\s+/g, '');
+                            const h = safeCellValue(cell).toLowerCase().replace(/\s+/g, '');
                             if (h.includes('register') || h.includes('regnum')) headers.reg = cn;
                             if (h.includes('subject') || h.includes('code')) headers.code = cn;
                             if (h.includes('semester') || h.includes('sem')) headers.sem = cn;
                           });
                           return;
                         }
-                        const reg = headers.reg ? String(row.getCell(headers.reg).value || '').trim() : '';
-                        const code = headers.code ? String(row.getCell(headers.code).value || '').trim() : '';
-                        const sem = headers.sem ? parseInt(row.getCell(headers.sem).value) : null;
+                        const reg = headers.reg ? safeCellValue(row.getCell(headers.reg)).trim() : '';
+                        const code = headers.code ? safeCellValue(row.getCell(headers.code)).trim() : '';
+                        const sem = headers.sem ? parseInt(safeCellValue(row.getCell(headers.sem))) : null;
                         if (reg && code) records.push({ registerNumber: reg, subjectCode: code, semester: sem });
                       });
 

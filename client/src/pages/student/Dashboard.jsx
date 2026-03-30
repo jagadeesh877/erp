@@ -42,6 +42,10 @@ const StudentDashboard = () => {
     const name = data?.profile?.name || '';
     const initials = name ? name.split(' ').map(n => n[0]).join('').toUpperCase() : 'ST';
 
+    const API_URL = window.location.hostname === 'localhost' 
+        ? 'http://localhost:3000' 
+        : `http://${window.location.hostname}:3000`;
+
     return (
         <div className="space-y-10 animate-fadeIn min-h-screen">
             {/* Student Premium Welcome Banner */}
@@ -53,8 +57,12 @@ const StudentDashboard = () => {
                 <div className="relative z-10 flex flex-col xl:flex-row justify-between items-center gap-12">
                     <div className="flex flex-col md:flex-row items-center gap-10 text-center md:text-left">
                         <div className="relative">
-                            <div className="w-36 h-36 bg-white rounded-[44px] border-[8px] border-white/10 shadow-3xl flex items-center justify-center text-6xl font-black text-[#003B73] transform hover:rotate-3 transition-transform duration-500">
-                                {initials}
+                            <div className="w-36 h-36 bg-white overflow-hidden rounded-[44px] border-[8px] border-white/10 shadow-3xl flex items-center justify-center text-6xl font-black text-[#003B73] transform hover:rotate-3 transition-transform duration-500">
+                                {data?.profile?.photoUrl ? (
+                                    <img src={`${API_URL}${data.profile.photoUrl}`} className="w-full h-full object-cover" alt="Profile" />
+                                ) : (
+                                    initials
+                                )}
                             </div>
                             <div className="absolute -bottom-2 -right-2 w-12 h-12 bg-emerald-500 rounded-2xl border-4 border-[#003B73] flex items-center justify-center shadow-lg animate-pulse">
                                 <ShieldCheck size={20} className="text-white"/>

@@ -15,6 +15,7 @@ const extractPhotosFromZip = async (zipBuffer, targetDir = defaultUploadDir) => 
         try {
             unzipper.Open.buffer(zipBuffer)
                 .then(async (directory) => {
+                    const extractedFiles = [];
                     for (const file of directory.files) {
                         const ext = path.extname(file.path).toLowerCase();
                         const allowedExtensions = ['.jpg', '.jpeg', '.png'];
@@ -52,12 +53,13 @@ const extractPhotosFromZip = async (zipBuffer, targetDir = defaultUploadDir) => 
                                 .on('error', rejectWrite)
                                 .on('finish', () => {
                                     extractedCount++;
+                                    extractedFiles.push(fileName);
                                     resolveWrite();
                                 });
                         });
                     }
 
-                    resolve({ count: extractedCount, errors });
+                    resolve({ count: extractedCount, files: extractedFiles, errors });
                 })
                 .catch(reject);
         } catch (globalError) {

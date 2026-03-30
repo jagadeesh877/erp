@@ -30,7 +30,7 @@ const ProvisionalResults = () => {
     semester: "",
     regulation: "2021",
     year: new Date().getFullYear(), // Added year for publishing
-    section: "A" // Default section for publishing
+    section: "ALL" // Default to ALL sections
   });
 
   const [departments, setDepartments] = useState([]);
@@ -121,6 +121,23 @@ const ProvisionalResults = () => {
       fetchResults();
     } catch (error) {
       toast.error("Failed to unpublish results");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLock = async () => {
+    if (!filters.department || !filters.semester) return;
+    const confirm = window.confirm("Are you sure you want to LOCK these results? This will prevent further mark updates.");
+    if (!confirm) return;
+
+    setLoading(true);
+    try {
+      await lockResult({ ...filters, year: 2024 });
+      toast.success("Semester results locked!");
+      fetchResults();
+    } catch (error) {
+      toast.error("Failed to lock results");
     } finally {
       setLoading(false);
     }
@@ -255,20 +272,6 @@ const ProvisionalResults = () => {
           </CustomSelect>
         </div>
 
-        <div className="w-32">
-          <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">
-            Section
-          </label>
-          <CustomSelect
-            className="w-full"
-            value={filters.section}
-            onChange={(e) => setFilters({ ...filters, section: e.target.value })}
-          >
-            {['A', 'B', 'C', 'D'].map(sec => (
-              <option key={sec} value={sec}>Section {sec}</option>
-            ))}
-          </CustomSelect>
-        </div>
 
         <button
           onClick={fetchResults}

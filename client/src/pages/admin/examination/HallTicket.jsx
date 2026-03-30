@@ -17,23 +17,29 @@ const HallTicket = () => {
     useEffect(() => {
         const loadInfo = async () => {
             try {
+                // For Hall Ticket mode, only show END_SEM sessions
+                // For Application mode, show all (or as needed)
+                const sessionParams = mode === 'hall_ticket' ? { examMode: 'END_SEM' } : {};
+                
                 const [deptRes, secRes, sessionRes] = await Promise.all([
                     getDepartments(),
                     getSections(),
-                    getHallSessions()
+                    getHallSessions(sessionParams)
                 ]);
                 setDepartments(deptRes.data || []);
                 setDbSections(secRes.data || []);
                 setSessions(sessionRes.data || []);
                 if (sessionRes.data?.length > 0) {
                     setForm(p => ({ ...p, examSessionId: sessionRes.data[0].id }));
+                } else {
+                    setForm(p => ({ ...p, examSessionId: '' }));
                 }
             } catch (err) {
                 console.error("Failed to load info", err);
             }
         };
         loadInfo();
-    }, []);
+    }, [mode]);
 
     const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
 

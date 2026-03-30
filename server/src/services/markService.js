@@ -142,11 +142,33 @@ const checkLockStatus = async (studentId, currentMark, updatedFields) => {
     const touchingCia1 = updatedFields.some(k => cia1Fields.includes(k));
     const touchingCia2 = updatedFields.some(k => cia2Fields.includes(k));
     const touchingCia3 = updatedFields.some(k => cia3Fields.includes(k));
-    const touchingLabOnly = updatedFields.every(k => labFields.includes(k));
+    const touchingLab = updatedFields.some(k => labFields.includes(k));
 
+    // 🔒 1. Check Exam Session Activity (System Gate)
+    const modesRequired = [];
+    if (touchingCia1) modesRequired.push('CIA 1');
+    if (touchingCia2) modesRequired.push('CIA 2');
+    if (touchingCia3) modesRequired.push('CIA 3');
+    if (touchingLab) modesRequired.push('LAB');
+
+    if (modesRequired.length > 0) {
+        const activeSessions = await prisma.examSession.findMany({
+            where: { 
+                examMode: { in: modesRequired },
+                isLocked: false
+            }
+        });
+        const activeModes = new Set(activeSessions.map(s => s.examMode));
+        for (const mode of modesRequired) {
+            if (!activeModes.has(mode)) {
+                return `Session for ${mode} is currently INACTIVE or CLOSED. Contact Admin to open the session.`;
+            }
+        }
+    }
+
+    // 🔒 2. Check Admin Lock Status (Manual Gate)
     if (currentMark) {
         if (currentMark.isLocked) return "Marks are globally locked by Admin. Contact admin to unlock.";
-        if (touchingLabOnly) return null;
         if (touchingCia1 && currentMark.isLocked_cia1) return "CIA 1 marks are locked by Admin.";
         if (touchingCia2 && currentMark.isLocked_cia2) return "CIA 2 marks are locked by Admin.";
         if (touchingCia3 && currentMark.isLocked_cia3) return "CIA 3 marks are locked by Admin.";

@@ -23,9 +23,9 @@ exports.getEndSemMarks = async (req, res) => {
                 OR: [
                     {
                         ...deptFilter,
-                        year: parseInt(year),
+                        year: parseInt(year) || undefined,
                         semester: parseInt(semester),
-                        section
+                        section: section || undefined
                     },
                     {
                         dummyMappings: {
@@ -148,6 +148,9 @@ exports.getEndSemMarks = async (req, res) => {
                 rawExternal100 = (extMarksMap[lookupKey] || extTheoryMap[lookupKey])?.rawExternal100 || 0;
             }
 
+            // Identify Arrear status
+            const isArrearCandidate = student.semester !== parseInt(semester);
+
             return {
                 id: student.id,
                 name: student.name,
@@ -166,6 +169,7 @@ exports.getEndSemMarks = async (req, res) => {
                 isPublished: ciaRecord.endSemMarks?.isPublished || false,
                 grade: ciaRecord.endSemMarks?.grade || 'N/A',
                 resultStatus: ciaRecord.endSemMarks?.resultStatus || 'N/A',
+                isArrear: isArrearCandidate
             };
         });
 
@@ -178,7 +182,13 @@ exports.getEndSemMarks = async (req, res) => {
 exports.updateEndSemMarks = async (req, res) => {
     try {
         const { subjectId, semester, regulation = '2021' } = req.body;
+        if (!subjectId) {
+            return res.status(400).json({ message: "Subject ID is required for marking." });
+        }
         const subIdInt = parseInt(subjectId);
+        if (isNaN(subIdInt)) {
+            return res.status(400).json({ message: "Invalid Subject ID." });
+        }
 
         const resultCount = await prisma.$transaction(async (tx) => {
             // 1. Fetch the subject to get its category
@@ -623,7 +633,7 @@ exports.getFacultyResults = async (req, res) => {
             where: {
                 ...deptFilter,
                 semester: parseInt(semester),
-                section,
+                section: { in: [section, 'ALL'] },
                 isPublished: true
             },
             orderBy: { publishedAt: 'desc' }
@@ -1045,7 +1055,8 @@ exports.exportResultsLandscape = async (req, res) => {
  */
 exports.publishResults = async (req, res) => {
     try {
-        const { department, year, semester, section } = req.body;
+        const { department, year, semester, section: rawSection } = req.body;
+        const section = rawSection || "ALL";
         const publishedBy = req.user.id;
 
         const deptFilter = await getDeptCriteria(department);
@@ -1082,11 +1093,12 @@ exports.publishResults = async (req, res) => {
         });
 
         // Also mark all student EndSemMarks for this semester as published
+        // If section is "ALL", we filter by dept/sem only.
         const students = await prisma.student.findMany({
             where: {
                 ...deptFilter,
                 semester: parseInt(semester),
-                section
+                section: section === "ALL" ? undefined : section
             },
             include: {
                 marks: { 
@@ -1173,7 +1185,8 @@ exports.publishResults = async (req, res) => {
  */
 exports.unpublishResults = async (req, res) => {
     try {
-        const { department, year, semester, section } = req.body;
+        const { department, year, semester, section: rawSection } = req.body;
+        const section = rawSection || "ALL";
         const deptFilter = await getDeptCriteria(department);
 
         const deptDef = await prisma.department.findFirst({
@@ -1196,7 +1209,7 @@ exports.unpublishResults = async (req, res) => {
             where: {
                 ...deptFilter,
                 semester: parseInt(semester),
-                section
+                section: section === "ALL" ? undefined : section
             },
             include: { marks: { include: { endSemMarks: true } } }
         });
@@ -1227,7 +1240,8 @@ exports.unpublishResults = async (req, res) => {
  */
 exports.lockResults = async (req, res) => {
     try {
-        const { department, year, semester, section } = req.body;
+        const { department, year, semester, section: rawSection } = req.body;
+        const section = rawSection || "ALL";
         const deptFilter = await getDeptCriteria(department);
 
         const deptDef = await prisma.department.findFirst({
@@ -1260,7 +1274,7 @@ exports.lockResults = async (req, res) => {
             where: {
                 ...deptFilter,
                 semester: parseInt(semester),
-                section
+                section: section === "ALL" ? undefined : section
             },
             include: { marks: { include: { endSemMarks: true } } }
         });
@@ -1293,7 +1307,8 @@ exports.lockResults = async (req, res) => {
  */
 exports.unlockResults = async (req, res) => {
     try {
-        const { department, year, semester, section } = req.body;
+        const { department, year, semester, section: rawSection } = req.body;
+        const section = rawSection || "ALL";
         const deptFilter = await getDeptCriteria(department);
 
         const deptDef = await prisma.department.findFirst({
@@ -1315,7 +1330,7 @@ exports.unlockResults = async (req, res) => {
             where: {
                 ...deptFilter,
                 semester: parseInt(semester),
-                section
+                section: section === "ALL" ? undefined : section
             },
             include: { marks: { include: { endSemMarks: true } } }
         });
@@ -1347,7 +1362,8 @@ exports.unlockResults = async (req, res) => {
  */
 exports.getPublishStatus = async (req, res) => {
     try {
-        const { department, year, semester, section } = req.query;
+        const { department, year, semester, section: rawSection } = req.query;
+        const section = rawSection || "ALL";
         const deptFilter = await getDeptCriteria(department);
 
         const control = await prisma.semesterControl.findFirst({
@@ -1355,7 +1371,7 @@ exports.getPublishStatus = async (req, res) => {
                 ...deptFilter,
                 year: parseInt(year),
                 semester: parseInt(semester),
-                section
+                section: { in: [section, 'ALL'] }
             }
         });
 

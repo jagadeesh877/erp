@@ -41,10 +41,39 @@ exports.generateSheet = async (req, res) => {
                 }
             }
 
-            const students = await prisma.student.findMany({
+            const regularStudents = await prisma.student.findMany({
                 where: studentWhereClause,
                 include: { departmentRef: true },
                 orderBy: { registerNumber: 'asc' }
+            });
+
+            // Fetch Arrear Students for Lab
+            const arrearAttempts = await prisma.arrearAttempt.findMany({
+                where: {
+                    arrear: { subjectId: subject.id },
+                    resultStatus: null
+                },
+                include: {
+                    arrear: { include: { student: { include: { departmentRef: true } } } }
+                }
+            });
+
+            const arrearStudents = arrearAttempts.map(a => a.arrear.student);
+            
+            // Combine and unique
+            const allStudentsMap = new Map();
+            regularStudents.forEach(s => allStudentsMap.set(s.id, s));
+            arrearStudents.forEach(s => {
+                if (!allStudentsMap.has(s.id)) {
+                    s.isArrear = true;
+                    allStudentsMap.set(s.id, s);
+                }
+            });
+
+            const students = Array.from(allStudentsMap.values()).sort((a, b) => {
+                const regA = a.registerNumber || a.rollNo || '';
+                const regB = b.registerNumber || b.rollNo || '';
+                return regA.localeCompare(regB);
             });
 
             if (students.length === 0) {
@@ -63,7 +92,7 @@ exports.generateSheet = async (req, res) => {
                         seatNumber: `LAB-${idx + 1}`,
                         registerNumber: s.registerNumber || s.rollNo || '',
                         dummy: '',
-                        name: s.name || '',
+                        name: (s.name || '') + (s.isArrear ? ' (AR)' : ''),
                         photo: s.photo || null
                     }))
                 }]

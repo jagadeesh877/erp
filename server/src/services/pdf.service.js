@@ -33,6 +33,14 @@ function romanize(num) {
 
 const drawLine = (doc, x1, y1, x2, y2) => doc.moveTo(x1, y1).lineTo(x2, y2).stroke();
 
+const formatMark = (m) => {
+    if (m === null || m === undefined || m === '-') return '-';
+    const num = parseFloat(m);
+    if (isNaN(num)) return m;
+    // Round to nearest integer as requested by user
+    return Math.round(num).toString();
+};
+
 // ─── Helper: draw MIET college header ────────────────
 function drawMIETHeader(doc, startY) {
     const LOGO_SZ = 60;
@@ -140,11 +148,11 @@ exports.generateTheoryStatementOfMarks = (res, data) => {
                 doc.text((pageIdx * PAGE_STUDENTS + i + 1).toString(), M, y + 6, { width: c1, align: 'center' });
 
                 if (row) {
-                    doc.text(row.dummyNumber || '', M + c1, y + 6, { width: c2, align: 'center' });
+                    doc.text(formatMark(row.dummyNumber), M + c1, y + 6, { width: c2, align: 'center' });
                     // Explicit check for marks
                     if (row.marks !== null && row.marks !== undefined) {
                         const mVal = parseFloat(row.marks);
-                        doc.font('Helvetica-Bold').text(mVal.toString(), M + c1 + c2, y + 6, { width: c3, align: 'center' });
+                        doc.font('Helvetica-Bold').text(formatMark(mVal), M + c1 + c2, y + 6, { width: c3, align: 'center' });
                         doc.font('Helvetica').text(numberToWords(mVal), M + c1 + c2 + c3 + 5, y + 6, { width: c4 - 10, align: 'left' });
                     }
                 }
@@ -249,7 +257,7 @@ exports.generateLabStatementOfMarks = (res, data) => {
                     doc.text(row.name || '', M + col_sno + col_reg + 5, y + 6, { width: col_name - 10, align: 'left' });
                     if (row.marks !== null && row.marks !== undefined) {
                         const mVal = parseFloat(row.marks);
-                        doc.font('Helvetica-Bold').text(mVal.toString(), M + col_sno + col_reg + col_name, y + 6, { width: col_mark, align: 'center' });
+                        doc.font('Helvetica-Bold').text(formatMark(mVal), M + col_sno + col_reg + col_name, y + 6, { width: col_mark, align: 'center' });
                     }
                 }
 
@@ -359,7 +367,9 @@ exports.generateProvisionalResultsPortrait = (res, data) => {
         } else {
             subjects.forEach(sub => {
                 const grade = row.marks[sub.code]?.grade || '-';
-                doc.text(grade, curX, y + (rowH / 2) - 4, { width: subWidth, align: 'center' });
+                const markVal = row.marks[sub.code]?.total;
+                const displayVal = markVal !== undefined ? formatMark(markVal) : grade;
+                doc.text(displayVal, curX, y + (rowH / 2) - 4, { width: subWidth, align: 'center' });
                 curX += subWidth;
             });
         }
@@ -413,7 +423,7 @@ exports.generateConsolidatedTabulationSheet = (res, data) => {
     doc.font('Helvetica-Bold').fontSize(11).text((data.fullDepartmentName || data.department).toUpperCase(), M, y, { width: CW, align: 'center' });
     y += 18;
 
-    doc.fontSize(10).text(`PROVISIONAL RESULTS OF ${examSession.toUpperCase()}`, M, y, { width: CW, align: 'center' });
+    doc.fontSize(10).text(`PROVISIONAL RESULTS OF ${(data.examSession || '').toUpperCase()}`, M, y, { width: CW, align: 'center' });
     y += 20;
 
     // --- Info Bar ---
@@ -543,7 +553,7 @@ exports.generateConsolidatedTabulationSheet = (res, data) => {
                 doc.fontSize(isGrade ? 7 : 7.5);
                 if (isGrade) doc.font('Helvetica-Bold');
 
-                doc.text(v?.toString() || '-', curX + (idx * subCW), y + 7, { width: subCW, align: 'center' });
+                doc.text(formatMark(v), curX + (idx * subCW), y + 7, { width: subCW, align: 'center' });
                 doc.font('Helvetica');
                 if (idx > 0) drawLineLocal(curX + (idx * subCW), y, curX + (idx * subCW), y + rowH);
             });
@@ -556,7 +566,7 @@ exports.generateConsolidatedTabulationSheet = (res, data) => {
         const sKeys = Object.keys(statCols);
         sVals.forEach((s, idx) => {
             const w = statCols[sKeys[idx]];
-            if (idx === 3) {
+            if (idx === 2) {
                 if (s === 'PASS') doc.fillColor('#008000');
                 else if (s === 'FAIL') doc.fillColor('#AA0000');
             }
@@ -682,10 +692,25 @@ exports.generateHallTicket = (res, data) => {
         const degreeText = `${student.departmentRef?.degree || 'B.E.'}. ${student.departmentRef?.name || student.department || ''}`;
         doc.font('Helvetica').fontSize(9).text(degreeText, M + col1 + 4, y + 4, { width: col2 - 8 });
         doc.font('Helvetica-Bold').fontSize(9).text('Date of Birth', M + col1 + col2 + 4, y + 4);
-        const dob = student.dateOfBirth ? new Date(student.dateOfBirth).toLocaleDateString('en-IN') : '-';
+
+        let dob = '-';
+        if (student.dateOfBirth) {
+            if (typeof student.dateOfBirth === 'string' && student.dateOfBirth.includes('/')) {
+                const parts = student.dateOfBirth.split('/');
+                if (parts.length === 3) {
+                    // Try to format it nicely without complex Date constructor if it's already DD/MM/YYYY
+                    dob = `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[2]}`;
+                } else {
+                    const d = new Date(student.dateOfBirth);
+                    dob = isNaN(d.getTime()) ? student.dateOfBirth : d.toLocaleDateString('en-IN');
+                }
+            } else {
+                const d = new Date(student.dateOfBirth);
+                dob = isNaN(d.getTime()) ? (student.dateOfBirth || '-') : d.toLocaleDateString('en-IN');
+            }
+        }
         doc.font('Helvetica').fontSize(9).text(dob, M + col1 + col2 + col3 + 4, y + 4);
         y += rowH;
-
         y += 4;
 
         // Subjects table header
@@ -713,7 +738,7 @@ exports.generateHallTicket = (res, data) => {
                 sub.examDate || '',
                 sub.session || '',
                 sub.code || '',
-                String(student.semester || ''),
+                String(sub.semester || student.semester || ''),
                 sub.name || ''
             ];
             vals.forEach((v, i) => {
@@ -802,17 +827,31 @@ exports.generateHallApplication = (res, data) => {
         const rowH = 16;
 
         const leftInfo = [
-            ['Register Number', student.registerNumber || student.rollNo],
-            ["Student's Name", student.name || ''],
-            ['Date Of Birth', student.dateOfBirth ? new Date(student.dateOfBirth).toLocaleDateString('en-IN') : ''],
+            ['Register Number', student.registerNumber || student.rollNo || '-'],
+            ["Student's Name", (student.name || '').toUpperCase()],
+            ['Date Of Birth', ''], // Handled below
             ['Degree & Branch', `${student.departmentRef?.degree || 'B.E.'} - ${student.departmentRef?.name || student.department || ''}`],
         ];
         const rightInfo = [
             ['Year/Semester', `${student.year || ''} / ${student.semester || ''}`],
-            ['Gender', student.gender || ''],
+            ['Gender', (student.gender || '').toUpperCase()],
             ['Regulations', student.regulation || '2021'],
             ['Mobile Number', student.phoneNumber || ''],
         ];
+
+        // Format DOB robustly
+        let dobStr = '-';
+        if (student.dateOfBirth) {
+            if (typeof student.dateOfBirth === 'string' && student.dateOfBirth.includes('/')) {
+                const parts = student.dateOfBirth.split('/');
+                if (parts.length === 3) dobStr = `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[2]}`;
+                else dobStr = student.dateOfBirth;
+            } else {
+                const d = new Date(student.dateOfBirth);
+                dobStr = isNaN(d.getTime()) ? (student.dateOfBirth || '-') : d.toLocaleDateString('en-IN');
+            }
+        }
+        leftInfo[2][1] = dobStr;
 
         // Student details grid
         leftInfo.forEach((row, i) => {
@@ -843,20 +882,19 @@ exports.generateHallApplication = (res, data) => {
         });
         y += subjH;
 
-        // Sort subjects: theory, lab/practical, arrear
+        // Subject filling logic: Column-First (Fill full left column first)
         const subjects = student.subjects || [];
-        const theorySubjects = subjects.filter(s => s.subjectCategory === 'THEORY' || s.subjectCategory === 'INTEGRATED');
-        const labSubjects = subjects.filter(s => s.subjectCategory === 'LAB');
-        const arrearSubjects = subjects.filter(s => s.isArrear);
-        const allSubjects = [...theorySubjects, ...labSubjects, ...arrearSubjects];
+        const theoryTotal = subjects.filter(s => s.subjectCategory === 'THEORY' || s.subjectCategory === 'INTEGRATED').length;
+        const practicalTotal = subjects.filter(s => s.subjectCategory === 'LAB').length;
+        const totalPapers = subjects.length;
 
-        // Two-column rows
-        const half = Math.ceil(allSubjects.length / 2);
-        const leftSubjects = allSubjects.slice(0, half);
-        const rightSubjects = allSubjects.slice(half);
-        const maxRows = Math.max(leftSubjects.length, rightSubjects.length);
+        const MAX_ROWS = 10; // Fill left column up to 10 rows before using right column
 
-        for (let i = 0; i < maxRows; i++) {
+        const leftSubjects = subjects.slice(0, MAX_ROWS);
+        const rightSubjects = subjects.slice(MAX_ROWS);
+        const rowsToDraw = Math.max(leftSubjects.length, 1); // Draw at least one empty row if needed, but usually 1-10
+
+        for (let i = 0; i < Math.max(rowsToDraw, rightSubjects.length); i++) {
             const ls = leftSubjects[i];
             const rs = rightSubjects[i];
             doc.rect(M + 4, y, CW - 8, 14).stroke();
@@ -877,11 +915,7 @@ exports.generateHallApplication = (res, data) => {
         const footerStartY = doc.page.height - 200;
         let fy = footerStartY;
 
-        // Totals row
-        const theoryTotal = theorySubjects.length + (allSubjects.filter(s => s.isArrear && s.subjectCategory !== 'LAB').length);
-        const practicalTotal = labSubjects.length + (allSubjects.filter(s => s.isArrear && s.subjectCategory === 'LAB').length);
-        const totalPapers = allSubjects.length;
-
+        // Totals row (Calculated above)
         doc.rect(M + 4, fy, CW - 8, 16).fillAndStroke('#f0f0f0', '#000');
         doc.fillColor('#000').font('Helvetica-Bold').fontSize(8);
         const col1 = (CW - 8) * 0.25;
@@ -1165,112 +1199,331 @@ exports.generateExamAttendanceSheet = (res, data) => {
 
 // ─── STUDENT GRADE SHEET (Individual - PRE-PRINTED OVERLAY) ──────────────────
 exports.generateOverlayMarksheet = (res, data) => {
-    // Standard A4: 595 x 842 pts
-    const doc = new PDFDocument({ margin: 0, size: 'A4' }); 
+    const doc = new PDFDocument({ margin: 0, size: 'A4' });
     doc.pipe(res);
 
     const { student, results, semester, publicationDate, examSession, gpa, cgpa, history, regulation } = data;
 
-    // Helper to format date
     const formatDate = (date) => {
         if (!date) return '';
+        if (typeof date === 'string' && date.includes('/')) {
+            const parts = date.split('/');
+            if (parts.length === 3) return `${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}-${parts[2]}`;
+            return date;
+        }
         const d = new Date(date);
-        const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-        return `${d.getDate().toString().padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
+        if (isNaN(d)) return date;
+        const mo = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+        return `${d.getDate().toString().padStart(2, '0')}-${mo[d.getMonth()]}-${d.getFullYear()}`;
     };
 
-    doc.font('Helvetica-Bold').fontSize(9);
+    const PL = 30;
+    const PR = 565;
+    const PW = 535;
 
-    // 1. TOP SECTION (Values ONLY)
-    // Degree at the very top header
-    const degree = student.departmentRef?.degree || 'B.E.';
-    doc.text(degree, 245, 132); 
-    
-    // 2. STUDENT INFORMATION SECTION (Aligns with boxes in IMG3)
-    const boxY = 285;
-    const col1X = 135; // Name, Reg No, DOB
-    const col2X = 325; // Regulations, Gender
-    const col3X = 490; // UMIS No, Pub Date, Exam Session
-    
-    // Row 1
-    doc.text(student.name.toUpperCase(), col1X, boxY);
-    doc.text(student.umisNumber || '-', col3X + 70, boxY); // UMIS is in middle-right
-    
-    // Row 2
-    doc.text(student.registerNumber || student.rollNo, col1X, boxY + 20);
-    doc.text(regulation || '2021 (CBCS)', col2X, boxY + 20);
-    doc.text(formatDate(publicationDate), col3X + 110, boxY + 20);
-    
-    // Row 3
-    doc.text(formatDate(student.dateOfBirth), col1X, boxY + 40);
-    doc.text((student.gender || 'MALE').toUpperCase(), col2X, boxY + 40);
-    doc.text(examSession || '', col3X + 70, boxY + 40);
-    
-    // Row 4
-    const branchName = student.departmentRef?.name || student.department || '';
-    doc.text(`${degree} ${branchName.toUpperCase()}`, 200, boxY + 60);
+    // ── INFO BOX ──────────────────────────────────────────────────────
+    const IB_Y = 188;
+    const IB_RH = 22;
 
-    // PHOTO (Top Right of the student box)
-    const photoX = 525;
-    const photoY = 288;
-    const photoW = 60;
-    const photoH = 55;
-    
-    const photoPath = student.photo ? path.join(__dirname, '../../uploads/students', student.photo) : null;
-    if (photoPath && fs.existsSync(photoPath)) {
-        try {
-            doc.image(photoPath, photoX, photoY, { fit: [photoW, photoH] });
-        } catch (e) {
-            console.error("Error drawing photo in PDF overlay:", e);
-        }
+    // Column positions
+    const C_L1 = PL;           // 30  - label col 1
+    const C_V1 = PL + 105;     // 135 - value col 1 (Name / RegNo / DOB)
+    const C_UMIS_LBL = PL + 255;     // 285 - UMIS label
+    const C_UMIS_VAL = PL + 320;     // 350 - UMIS value
+    const C_PHOTO = PR - 65;      // 500 - photo left edge
+
+    const C_L2 = PL + 210;           // 240 - label col 2 (REGULATIONS / GENDER)
+    const C_V2 = PL + 280;           // 310 - value col 2
+    const C_L3 = PL + 345;           // 375 - label col 3 (DATE OF PUB / MONTH & YEAR)
+    const C_V3 = PL + 403;           // 433 - value col 3
+
+    // ── SUBJECT TABLE ─────────────────────────────────────────────────
+    const TBL_Y = IB_Y + (IB_RH * 4);  // 276
+    const TBL_HDR_H = 20;
+    const TBL_ROW_H = 14;
+
+    const TC_SEM = PL;            // 30
+    const TC_CODE = PL + 35;       // 65
+    const TC_TITLE = PL + 95;       // 125
+    const TC_CR = PL + 355;      // 385
+    const TC_GR = PL + 393;      // 423
+    const TC_GP = PL + 432;      // 462
+    const TC_RS = PL + 475;      // 505
+
+    // ── BOTTOM MATRIX ─────────────────────────────────────────────────
+    const MX_Y = 655;
+    const MX_RH = 15;
+    const MX_LW = 215;
+    const MX_COL_W = 40;
+    const romanX = Array.from({ length: 8 }, (_, i) => PL + MX_LW + 3 + (i * MX_COL_W));
+
+    // =========================================================================
+    // DRAW OVERLAY GRID
+    // =========================================================================
+    doc.save();
+
+    // Folio No
+    doc.fillColor('#000').font('Helvetica-Bold').fontSize(8.5);
+    if (data.folioNo) {
+        doc.text(`Folio No: ${data.folioNo}`, PR - 135, IB_Y - 15);
     }
 
-    // 3. MAIN RESULTS TABLE
-    let tableY = 392;
-    const rowH = 17.5; // Tighter vertical spacing for the main list
-    doc.font('Helvetica').fontSize(8.5);
+    // ── Info Box outer rect ────────────────────────────────────────────
+    doc.lineWidth(0.5).strokeColor('#1a3a6b');
+    doc.rect(PL, IB_Y, PW, IB_RH * 4).stroke();
 
-    results.forEach((r) => {
-        doc.text(r.semester || semester, 92, tableY); // SEM NO
-        doc.text(r.subjectCode, 118, tableY);
-        doc.text(r.subjectName, 185, tableY, { width: 230 });
-        doc.text(r.credits, 435, tableY, { width: 30, align: 'center' });
-        doc.text(r.grade, 485, tableY, { width: 40, align: 'center' });
-        doc.text(r.gradePoint, 532, tableY, { width: 40, align: 'center' });
-        doc.text(r.result, 575, tableY, { width: 30, align: 'center' });
-        tableY += rowH;
+    // Horizontal row separators
+    for (let r = 1; r <= 3; r++) {
+        doc.moveTo(PL, IB_Y + r * IB_RH).lineTo(PR, IB_Y + r * IB_RH).stroke();
+    }
+
+    // Row 1 vertical lines
+    doc.moveTo(C_V1, IB_Y).lineTo(C_V1, IB_Y + IB_RH).stroke();
+    doc.moveTo(C_UMIS_LBL, IB_Y).lineTo(C_UMIS_LBL, IB_Y + IB_RH).stroke();
+    doc.moveTo(C_UMIS_VAL, IB_Y).lineTo(C_UMIS_VAL, IB_Y + IB_RH).stroke();
+    // Photo column wall spans rows 1-3
+    doc.moveTo(C_PHOTO, IB_Y).lineTo(C_PHOTO, IB_Y + IB_RH * 3).stroke();
+
+    // Rows 2 & 3 vertical lines
+    for (let r = 1; r <= 2; r++) {
+        const ry = IB_Y + r * IB_RH;
+        doc.moveTo(C_V1, ry).lineTo(C_V1, ry + IB_RH).stroke();
+        doc.moveTo(C_L2, ry).lineTo(C_L2, ry + IB_RH).stroke();
+        doc.moveTo(C_V2, ry).lineTo(C_V2, ry + IB_RH).stroke();
+        doc.moveTo(C_L3, ry).lineTo(C_L3, ry + IB_RH).stroke();
+        doc.moveTo(C_V3, ry).lineTo(C_V3, ry + IB_RH).stroke();
+    }
+
+    // Row 4 vertical line
+    doc.moveTo(C_V1, IB_Y + 3 * IB_RH).lineTo(C_V1, IB_Y + 4 * IB_RH).stroke();
+
+    // Info Box Labels
+    doc.font('Helvetica-Bold').fontSize(7).fillColor('#1a3a6b');
+    // Row 1
+    doc.text('NAME OF THE\nCANDIDATE', C_L1 + 2, IB_Y + 3);
+    doc.text('UMIS NO', C_UMIS_LBL + 3, IB_Y + 7);
+    // Row 2
+    doc.text('REGISTER NO.', C_L1 + 2, IB_Y + IB_RH + 7);
+    doc.text('REGULATIONS', C_L2 + 3, IB_Y + IB_RH + 7);
+    doc.text('DATE OF\nPUBLICATION', C_L3 + 2, IB_Y + IB_RH + 3,
+        { width: C_V3 - C_L3 - 3 });
+    // Row 3
+    doc.text('DATE OF BIRTH', C_L1 + 2, IB_Y + IB_RH * 2 + 7);
+    doc.text('GENDER', C_L2 + 3, IB_Y + IB_RH * 2 + 7);
+    doc.text('MONTH & YEAR OF\nEXAMINATION', C_L3 + 2, IB_Y + IB_RH * 2 + 3,
+        { width: C_V3 - C_L3 - 3 });
+    // Row 4
+    doc.text('PROGRAMME & BRANCH', C_L1 + 2, IB_Y + IB_RH * 3 + 7);
+
+    // ── Subject Table ──────────────────────────────────────────────────
+    doc.lineWidth(0.5).strokeColor('#1a3a6b');
+    const TBL_BOT = MX_Y;
+    doc.rect(PL, TBL_Y, PW, TBL_BOT - TBL_Y).stroke();
+    doc.moveTo(PL, TBL_Y + TBL_HDR_H).lineTo(PR, TBL_Y + TBL_HDR_H).stroke();
+
+    [TC_CODE, TC_TITLE, TC_CR, TC_GR, TC_GP, TC_RS].forEach(x => {
+        doc.moveTo(x, TBL_Y).lineTo(x, TBL_BOT).stroke();
     });
 
-    // End of Statement
-    doc.font('Helvetica-Bold').fontSize(7.5);
-    doc.text('*** End of Statement ***', 0, 665, { width: 595, align: 'center' });
+    doc.font('Helvetica-Bold').fontSize(7).fillColor('#1a3a6b');
+    doc.text('SEM\nNO.', TC_SEM + 2, TBL_Y + 4, { width: TC_CODE - TC_SEM - 4, align: 'center' });
+    doc.text('COURSE\nCODE', TC_CODE + 2, TBL_Y + 4, { width: TC_TITLE - TC_CODE - 4, align: 'center' });
+    doc.text('COURSE TITLE', TC_TITLE + 2, TBL_Y + 7, { width: TC_CR - TC_TITLE - 4, align: 'center' });
+    doc.text('CREDITS', TC_CR + 2, TBL_Y + 7, { width: TC_GR - TC_CR - 4, align: 'center' });
+    doc.text('LETTER\nGRADE', TC_GR + 2, TBL_Y + 4, { width: TC_GP - TC_GR - 4, align: 'center' });
+    doc.text('GRADE\nPOINT', TC_GP + 2, TBL_Y + 4, { width: TC_RS - TC_GP - 4, align: 'center' });
+    doc.text('RESULT', TC_RS + 2, TBL_Y + 7, { width: PR - TC_RS - 4, align: 'center' });
 
-    // 4. BOTTOM SEMESTER SUMMARY MATRIX (I - VIII)
-    // Horizontal positions aligned under Roman Columns I to VIII
-    const romanX = [225, 272, 319, 366, 413, 460, 507, 554]; 
-    const matrixStart = 705;
-    
-    doc.fontSize(8);
+    // ── Bottom Semester Matrix ─────────────────────────────────────────
+    doc.fillColor('#1a3a6b').font('Helvetica-Bold').fontSize(7.5);
+    doc.lineWidth(0.5).strokeColor('#1a3a6b');
+    const MX_BOT = MX_Y + MX_RH * 5 + 16;
+    doc.rect(PL, MX_Y, PW, MX_BOT - MX_Y).stroke();
+
+    for (let r = 1; r <= 4; r++) {
+        doc.moveTo(PL, MX_Y + r * MX_RH).lineTo(PR, MX_Y + r * MX_RH).stroke();
+    }
+    doc.moveTo(PL, MX_Y + 5 * MX_RH).lineTo(PR, MX_Y + 5 * MX_RH).stroke();
+
+    doc.moveTo(PL + MX_LW, MX_Y).lineTo(PL + MX_LW, MX_Y + 5 * MX_RH).stroke();
+
+    romanX.forEach(rx => {
+        doc.moveTo(rx, MX_Y).lineTo(rx, MX_Y + 5 * MX_RH).stroke();
+    });
+
+    const rowLabels = ['Semester', 'Credits Registered', 'Credits Earned', 'Grade Points Earned', 'Grade Points Average (GPA)'];
+    rowLabels.forEach((lbl, i) => {
+        doc.text(lbl, PL + 2, MX_Y + i * MX_RH + 4);
+    });
+    ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'].forEach((rd, i) => {
+        doc.text(rd, romanX[i], MX_Y + 4, { width: MX_COL_W - 2, align: 'center' });
+    });
+
+    // ── Totals Row borders ─────────────────────────────────────────────
+    const TOT_Y = MX_Y + 5 * MX_RH;
+    doc.moveTo(PL + 170, TOT_Y).lineTo(PL + 170, MX_BOT).stroke();
+    doc.moveTo(PL + 360, TOT_Y).lineTo(PL + 360, MX_BOT).stroke();
+    doc.moveTo(PL + 455, TOT_Y).lineTo(PL + 455, MX_BOT).stroke();
+
+    doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#1a3a6b');
+    doc.text('Cumulative Credits Earned', PL + 2, TOT_Y + 4);
+    doc.text('Cumulative Grade Points Average (CGPA)', PL + 175, TOT_Y + 4);
+    doc.text('Medium of Instruction', PL + 365, TOT_Y + 4);
+
+    doc.restore();
+
+    // =========================================================================
+    // DATA INSERTION
+    // =========================================================================
+    doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#000');
+
+    // B.E. / B.Tech — aligned to pre-printed DEGREE EXAMINATIONS line
+    const degree = student.departmentRef?.degree || 'B.E.';
+    doc.text(degree, 210, 132);
+
+    // ── Info Box Data ──────────────────────────────────────────────────
+    // Row 1: Name & UMIS
+    doc.text((student.name || '').toUpperCase(),
+        C_V1 + 3, IB_Y + 7,
+        { width: C_UMIS_LBL - C_V1 - 6 });
+    doc.text(student.umisNumber || '-',
+        C_UMIS_VAL + 3, IB_Y + 7,
+        { width: C_PHOTO - C_UMIS_VAL - 6 });
+
+    // Row 2: Register No | Regulations | Date of Publication
+    doc.text(student.registerNumber || student.rollNo || '-',
+        C_V1 + 3, IB_Y + IB_RH + 7,
+        { width: C_L2 - C_V1 - 6 });
+    doc.text(regulation || '2021 (CBCS)',
+        C_V2 + 3, IB_Y + IB_RH + 7,
+        { width: C_L3 - C_V2 - 6 });
+    doc.text(formatDate(publicationDate),
+        C_V3 + 3, IB_Y + IB_RH + 7,
+        { width: C_PHOTO - C_V3 - 6 });
+
+    // Row 3: DOB | Gender | Exam Session
+    doc.text(formatDate(student.dateOfBirth),
+        C_V1 + 3, IB_Y + IB_RH * 2 + 7,
+        { width: C_L2 - C_V1 - 6 });
+    doc.text((student.gender || 'MALE').toUpperCase(),
+        C_V2 + 3, IB_Y + IB_RH * 2 + 7,
+        { width: C_L3 - C_V2 - 6 });
+    doc.text(examSession || '',
+        C_V3 + 3, IB_Y + IB_RH * 2 + 7,
+        { width: C_PHOTO - C_V3 - 6 });
+
+    // Row 4: Programme & Branch
+    const branchName = student.departmentRef?.name || student.department || '';
+    doc.text(`${degree} ${branchName.toUpperCase()}`,
+        C_V1 + 3, IB_Y + IB_RH * 3 + 7,
+        { width: PR - C_V1 - 6 });
+
+    // ── Photo ──────────────────────────────────────────────────────────
+    const photoPath = student.photo
+        ? path.join(__dirname, '../../uploads/students', student.photo)
+        : null;
+    if (photoPath && fs.existsSync(photoPath)) {
+        try {
+            doc.image(photoPath, C_PHOTO + 2, IB_Y + 2,
+                { fit: [PR - C_PHOTO - 4, IB_RH * 3 - 4] });
+        } catch (e) { console.error('Photo error:', e); }
+    }
+
+    // ── Subject Table Data ─────────────────────────────────────────────
+    doc.font('Helvetica').fontSize(8).fillColor('#000');
+    let tableY = TBL_Y + TBL_HDR_H + 4;
+
+    results.forEach((r) => {
+        doc.text(String(r.semester || semester || ''),
+            TC_SEM, tableY,
+            { width: TC_CODE - TC_SEM, align: 'center' });
+        doc.text(String(r.subjectCode || ''),
+            TC_CODE + 2, tableY,
+            { width: TC_TITLE - TC_CODE - 4, align: 'center' });
+        doc.text(String(r.subjectName || ''),
+            TC_TITLE + 3, tableY,
+            { width: TC_CR - TC_TITLE - 5 });
+        doc.text(String(r.credits || ''),
+            TC_CR, tableY,
+            { width: TC_GR - TC_CR, align: 'center' });
+        doc.text(String(r.grade || '-'),
+            TC_GR, tableY,
+            { width: TC_GP - TC_GR, align: 'center' });
+        doc.text(String(r.gradePoint != null ? r.gradePoint : '-'),
+            TC_GP, tableY,
+            { width: TC_RS - TC_GP, align: 'center' });
+        doc.text(String(r.result || '-'),
+            TC_RS + 2, tableY,
+            { width: PR - TC_RS - 4, align: 'center' });
+        tableY += TBL_ROW_H;
+    });
+
+    doc.font('Helvetica-Bold').fontSize(8);
+    doc.text('*** End of Statement ***', 0, tableY + 6, { width: 595, align: 'center' });
+
+    // ── Bottom Matrix Data ─────────────────────────────────────────────
+    doc.font('Helvetica').fontSize(8.5).fillColor('#000');
+
+    // Fill all 8 columns with "-" first
+    for (let i = 0; i < 8; i++) {
+        const x = romanX[i];
+        const cw = MX_COL_W - 2;
+        doc.text('-', x, MX_Y + MX_RH + 4, { width: cw, align: 'center' });
+        doc.text('-', x, MX_Y + MX_RH * 2 + 4, { width: cw, align: 'center' });
+        doc.text('-', x, MX_Y + MX_RH * 3 + 4, { width: cw, align: 'center' });
+        doc.text('-', x, MX_Y + MX_RH * 4 + 4, { width: cw, align: 'center' });
+    }
+
+    // Overwrite with real data where available
     history.forEach(res => {
         const semIdx = res.semester - 1;
         if (semIdx >= 0 && semIdx < 8) {
             const x = romanX[semIdx];
-            doc.text(res.totalCredits || '-', x, matrixStart, { width: 40, align: 'center' });
-            doc.text(res.earnedCredits || '-', x, matrixStart + 17, { width: 40, align: 'center' });
-            const gp = (res.gpa * res.totalCredits).toFixed(0);
-            doc.text(gp === 'NaN' ? '-' : gp, x, matrixStart + 34, { width: 40, align: 'center' });
-            doc.text(res.gpa.toFixed(3), x, matrixStart + 51, { width: 40, align: 'center' });
+            const cw = MX_COL_W - 2;
+            doc.text(String(res.totalCredits || '-'), x, MX_Y + MX_RH + 4, { width: cw, align: 'center' });
+            doc.text(String(res.earnedCredits || '-'), x, MX_Y + MX_RH * 2 + 4, { width: cw, align: 'center' });
+            let gpe = '-';
+            if (res.gpa != null && res.earnedCredits != null) {
+                gpe = (res.gpa * res.earnedCredits).toFixed(0);
+            }
+            doc.text(String(gpe), x, MX_Y + MX_RH * 3 + 4, { width: cw, align: 'center' });
+            doc.text(res.gpa ? res.gpa.toFixed(3) : '-', x, MX_Y + MX_RH * 4 + 4, { width: cw, align: 'center' });
         }
     });
 
-    // 5. FINAL TOTALS
+    // ── Totals Row Data ────────────────────────────────────────────────
     const totalEarned = history.reduce((acc, r) => acc + (r.earnedCredits || 0), 0);
-    doc.fontSize(9.5).text(totalEarned, 215, 772);
-    doc.text(cgpa, 440, 772);
-    doc.text('ENGLISH', 545, 772);
+    const cgpaVal = parseFloat(cgpa);
 
-    // Bottom Date & Place
-    doc.fontSize(9).text(formatDate(new Date()), 75, 845);
+    doc.font('Helvetica-Bold').fontSize(9);
+    doc.text(
+        totalEarned > 0 ? String(totalEarned) : '-',
+        PL + 125, TOT_Y + 4,
+        { width: 45, align: 'center' }
+    );
+    doc.text(
+        !isNaN(cgpaVal) && cgpaVal > 0 ? cgpaVal.toFixed(2) : '-',
+        PL + 365, TOT_Y + 4,
+        { width: 85, align: 'center' }
+    );
+    doc.text('ENGLISH', PL + 460, TOT_Y + 4);
+
+    // ── Footer date ────────────────────────────────────────────────────
+    doc.font('Helvetica').fontSize(9).text(formatDate(new Date()), PL + 40, 808);
+
+    // COE Signature Image
+    const sigFiles = [
+        path.join(__dirname, '../../uploads/signature.png'),
+        path.join(__dirname, '../../uploads/settings/signature.png'),
+        path.join(__dirname, '../../../client/public/coe-signature.png'),
+        path.join(__dirname, '../../../client/public/signature.png')
+    ];
+    for (const p of sigFiles) {
+        if (fs.existsSync(p)) {
+            try { doc.image(p, 420, 778, { width: 120, height: 38 }); } catch (e) { }
+            break;
+        }
+    }
 
     doc.end();
 };

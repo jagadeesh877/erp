@@ -1,5 +1,5 @@
 import api from './api.js'
-export const getHallSessions = () => api.get('/admin/hall-allocation/sessions')
+export const getHallSessions = (params) => api.get('/admin/hall-allocation/sessions', { params })
 export const createHallSession = (data) => api.post('/admin/hall-allocation/sessions', data)
 export const generateAllocation = (data) => api.post('/admin/hall-allocation/generate', data)
 export const getDispatchSubjects = () => api.get('/admin/dispatch/subjects')

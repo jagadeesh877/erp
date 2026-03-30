@@ -28,6 +28,7 @@ const StudentProfile = () => {
     const [fetchingAttendance, setFetchingAttendance] = useState(false);
     const [departments, setDepartments] = useState([]);
     const [selectedGradeSheetSem, setSelectedGradeSheetSem] = useState(null);
+    const [folioNo, setFolioNo] = useState("");
 
     const canEdit = auth?.role === 'ADMIN';
 
@@ -122,7 +123,7 @@ const StudentProfile = () => {
         try {
             const targetSem = selectedGradeSheetSem || student.semester;
             toast.loading(`Generating Official Grade Sheet (Sem ${targetSem})...`);
-            const res = await getGradeSheet(id, targetSem);
+            const res = await getGradeSheet(id, targetSem, folioNo);
             const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
             const a = document.createElement('a'); a.href = url;
             a.setAttribute('download', `Official_GradeSheet_Sem${targetSem}_${student.rollNo}.pdf`);
@@ -442,7 +443,7 @@ const StudentProfile = () => {
                                                     <td className="px-4 py-4 text-center">{m.cia2_total?.toFixed(1) || '—'}</td>
                                                     <td className="px-4 py-4 text-center">{m.cia3_total?.toFixed(1) || '—'}</td>
                                                     <td className="px-4 py-4 text-center font-black text-[#003B73] bg-blue-50/20">
-                                                        {(m.internal_total || 0).toFixed(1)}
+                                                        {(m.internal || 0).toFixed(1)}
                                                     </td>
                                                     <td className="px-4 py-4 text-center font-black text-blue-700 bg-blue-50/20">{m.endSemMarks?.externalMarks || '—'}</td>
                                                     <td className="px-4 py-4 text-center text-amber-600 font-black">{m.endSemMarks?.grade || 'NA'}</td>
@@ -528,6 +529,16 @@ const StudentProfile = () => {
                                                         <option key={s} value={s}>Semester {s}</option>
                                                     ))}
                                                 </select>
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-1">Folio No.</label>
+                                                <input 
+                                                    type="text"
+                                                    placeholder="MIN24U..."
+                                                    className="bg-white border border-gray-200 rounded-lg px-2 py-1 text-xs font-black text-[#003B73] w-28"
+                                                    value={folioNo}
+                                                    onChange={(e) => setFolioNo(e.target.value)}
+                                                />
                                             </div>
                                             <button onClick={handleDownloadGradeSheet} className="btn-secondary px-6 shrink-0 bg-[#003B73] text-white hover:bg-[#002B53]"><Download size={14} className="mr-2"/> GENERATE</button>
                                         </div>

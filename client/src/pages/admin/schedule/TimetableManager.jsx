@@ -258,7 +258,7 @@ const TimetableManager = () => {
   const applyChanges = () => {
     if (!selectedCell) return;
     const { day, period } = selectedCell;
-    const key = `${day} -${period} `;
+    const key = `${day}-${period}`;
 
     let fId = null;
     let sId = null;
@@ -292,7 +292,7 @@ const TimetableManager = () => {
   const deleteEntry = () => {
     if (!selectedCell) return;
     const { day, period } = selectedCell;
-    const key = `${day} -${period} `;
+    const key = `${day}-${period}`;
 
     setTimetable((prev) => {
       const next = { ...prev };
@@ -405,7 +405,7 @@ const TimetableManager = () => {
 
   const renderStatusSection = () => {
     if (!selectedCell) return null;
-    const key = `${selectedCell.day} -${selectedCell.period} `;
+    const key = `${selectedCell.day}-${selectedCell.period}`;
     if (!timetable[key]) return null;
 
     const entry = timetable[key];

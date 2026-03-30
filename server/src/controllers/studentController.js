@@ -640,6 +640,19 @@ const bulkUploadStudents = async (req, res) => {
 
             rollNo = String(rollNo).trim();
             
+            // Auto-map photo if ZIP was provided and photo is not explicitly set in Excel
+            if ((!photo || photo === 'default-avatar.png') && zipInfo && zipInfo.files) {
+                const extensions = ['.jpg', '.jpeg', '.png'];
+                for (const ext of extensions) {
+                    const candidate = `${rollNo}${ext}`;
+                    const found = zipInfo.files.find(f => f.toLowerCase() === candidate.toLowerCase());
+                    if (found) {
+                        photo = found;
+                        break;
+                    }
+                }
+            }
+
             // Apply fallback photo immediately to ensure all mapped fields have a valid string.
             // If the ZIP payload doesn't map to this string, it'll still point to the client view default.
             photo = photo || 'default-avatar.png';
@@ -916,7 +929,7 @@ const getStudentProfile = async (req, res) => {
                 cia1_total: cia1,
                 cia2_total: cia2,
                 cia3_total: cia3,
-                internal_total: cia1 + cia2 + cia3
+                internal_total: m.internal // Use the actual calculated internal mark from the DB!
             };
         });
 
@@ -953,6 +966,7 @@ const getStudentProfile = async (req, res) => {
 const getGradeSheet = async (req, res) => {
     const { id } = req.params;
     const requestedSemester = req.query.semester ? parseInt(req.query.semester) : null;
+    const folioNo = req.query.folioNo || '';
 
     try {
         const student = await prisma.student.findUnique({
@@ -1035,7 +1049,8 @@ const getGradeSheet = async (req, res) => {
             gpa: latestResult?.gpa?.toFixed(2) || '0.00',
             cgpa: latestResult?.cgpa?.toFixed(2) || '0.00',
             history: student.results, // Pass all 8 semesters for the bottom matrix
-            regulation: student.regulation || '2021(CBCS)'
+            regulation: student.regulation || '2021(CBCS)',
+            folioNo: folioNo
         };
 
         res.setHeader('Content-Type', 'application/pdf');

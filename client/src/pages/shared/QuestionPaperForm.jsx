@@ -122,8 +122,14 @@ export default function QuestionPaperForm({ paper, onBack, onSaved, assignedSubj
 
     // ── Header change ─────────────────────────────────────────────────────────
     const handleHeader = (e) => {
-        const val = e.target.name === 'permittingNotes' ? e.target.value.replace(/[\r\n]+/g,' ') : e.target.value;
-        setHeader(h => ({...h, [e.target.name]: val}));
+        const { name, value } = e.target;
+        const val = name === 'permittingNotes' ? value.replace(/[\r\n]+/g,' ') : value;
+        setHeader(h => {
+            const next = {...h, [name]: val};
+            // Sync department with programme if programme is changed
+            if (name === 'programme') next.department = val;
+            return next;
+        });
     };
 
     // ── Part A ────────────────────────────────────────────────────────────────
@@ -182,9 +188,69 @@ export default function QuestionPaperForm({ paper, onBack, onSaved, assignedSubj
         return { ...q, [sub]: { ...currentSub, subdivisions: newSubs } };
     }));
 
+    // ── Validation ────────────────────────────────────────────────────────────
+    const validateForm = () => {
+        // 1. Header
+        const requiredHeader = [
+            { id: 'academicYear', label: 'Academic Year' },
+            { id: 'ciaType',      label: 'CIA Type' },
+            { id: 'courseCode',   label: 'Course Code' },
+            { id: 'courseTitle',  label: 'Course Title' },
+            { id: 'programme',    label: 'Programme / Branch' },
+            { id: 'date',         label: 'Date' },
+            { id: 'session',      label: 'Session' }
+        ];
+        for (const f of requiredHeader) {
+            if (!header[f.id] || String(header[f.id]).trim() === '') {
+                throw new Error(`Paper Header: "${f.label}" is required.`);
+            }
+        }
+
+        // 2. Part A
+        for (let i = 0; i < partA.length; i++) {
+            const q = partA[i];
+            const hasText = q.text && q.text.trim() !== '';
+            const hasImages = q.images && q.images.length > 0;
+            if (!hasText && !hasImages) {
+                throw new Error(`Part A: Question ${i + 1} is empty (needs text or image).`);
+            }
+        }
+
+        // 3. Part B
+        for (let i = 0; i < partB.length; i++) {
+            const group = partB[i];
+            for (const sub of ['a', 'b']) {
+                const q = group[sub];
+                if (q.subdivisions && q.subdivisions.length > 0) {
+                    for (let j = 0; j < q.subdivisions.length; j++) {
+                        const sd = q.subdivisions[j];
+                        const hasText = sd.text && sd.text.trim() !== '';
+                        const hasImages = sd.images && sd.images.length > 0;
+                        if (!hasText && !hasImages) {
+                            throw new Error(`Part B: Question ${group.qNo}(${sub}) subdivision ${j + 1} is empty.`);
+                        }
+                    }
+                } else {
+                    const hasText = q.text && q.text.trim() !== '';
+                    const hasImages = q.images && q.images.length > 0;
+                    if (!hasText && !hasImages) {
+                        throw new Error(`Part B: Question ${group.qNo}(${sub}) is empty.`);
+                    }
+                }
+            }
+        }
+    };
+
     // ── Save / Submit ─────────────────────────────────────────────────────────
     const doSave = async (status) => {
         setErrorMsg(''); setSuccessMsg('');
+        try {
+            validateForm();
+        } catch (err) {
+            setErrorMsg(err.message);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            throw err;
+        }
         const payload = { header, partA, partB, status };
         try {
             let result;
@@ -233,6 +299,14 @@ export default function QuestionPaperForm({ paper, onBack, onSaved, assignedSubj
 
     const handleExport = async (type) => {
         if (!savedPaper) return;
+        setErrorMsg('');
+        try {
+            validateForm();
+        } catch (err) {
+            setErrorMsg(`Cannot export: ${err.message}`);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
         setExporting(type);
         try {
             const ext = type === 'pdf' ? 'pdf' : 'docx';
@@ -317,7 +391,6 @@ export default function QuestionPaperForm({ paper, onBack, onSaved, assignedSubj
                         <Inp lbl="Course Title" name="courseTitle" value={header.courseTitle} onChange={handleHeader} disabled={isLocked} required />
                         <Inp lbl="Programme / Branch" name="programme" value={header.programme} onChange={handleHeader} disabled={isLocked} required />
                         <Inp lbl="Semester" name="semester" value={header.semester} onChange={handleHeader} disabled={isLocked} required placeholder="e.g. Fourth" />
-                        <Inp lbl="Department" name="department" value={header.department} onChange={handleHeader} disabled={isLocked} />
                         <div>
                             <label className={lbl}>Date</label>
                             <input type="date" name="date" value={header.date} onChange={handleHeader} className={inp} disabled={isLocked} required />
